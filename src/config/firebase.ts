@@ -52,7 +52,7 @@ function loadFirebaseConfig(): { options: FirebaseOptions; databaseId?: string }
   }
 
   throw new Error(
-    'Firebase configuration not found. Copy .env.example to .env.local (with VITE_FIREBASE_* values) or copy firebase-applet-config.example.json to firebase-applet-config.json.'
+    'Firebase configuration not found. Copy .env.example to .env.local (with VITE_FIREBASE_* values) or copy config/firebase-applet-config.example.json to firebase-applet-config.json.'
   );
 }
 
