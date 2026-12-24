@@ -1,4 +1,4 @@
-# CampusGate Firestore Security Specification
+# CampusGate Security Specification
 
 ## 1. Data Invariants
 1. An `Event` cannot be created or modified unless `request.auth != null` and `request.auth.token.email_verified == true` and `organizerUid == request.auth.uid`.
@@ -7,7 +7,14 @@
 4. `ScanLog` documents are append-only by the verified organizer of the parent event and cannot be updated once written.
 5. `createdAt`, `updatedAt`, and `scannedAt` must match `request.time`.
 
-## 2. The "Dirty Dozen" Payloads (Expected: PERMISSION_DENIED)
+## 2. Client & Credential Hygiene
+- `firebase-applet-config.json`, `.env*`, service account keys, and private certificates are excluded in `.gitignore`.
+- No Firebase project IDs, database IDs, API keys, or personal emails are hardcoded in TypeScript source files.
+- Google OAuth access tokens are stored strictly in runtime memory and cleared on sign-out.
+- External links (`googleFormUrl`, `sheetUrl`) are restricted to `http:` and `https:` schemes.
+- Spreadsheet exports (`.xlsx` / `.csv`) sanitize formula-injection prefixes while preserving valid international phone numbers.
+
+## 3. Firestore Rules Test Scenarios (Expected: `PERMISSION_DENIED`)
 1. **Unauthenticated Event Creation**: `auth = null` attempting `create /events/ev1`.
 2. **Unverified Email Event Creation**: `email_verified = false` attempting `create /events/ev1`.
 3. **Identity Spoofing on Event**: Authenticated user `uid_A` attempting `create /events/ev1` with `organizerUid: "uid_B"`.

@@ -11,11 +11,11 @@ import {
   Upload,
   UserPlus,
 } from 'lucide-react';
-import { type Attendee, type AttendeeInput, type CollegeEvent } from '../types/event';
-import { exportAttendeesToExcel, parseAttendeesFromFile } from '../lib/sheetsAndExcel';
-import { downloadPassBadgePng, generateQrDataUrl } from '../lib/qrPass';
-import { AddAttendeeModal } from './AddAttendeeModal';
-import { ConfirmDialog } from './ConfirmDialog';
+import { type Attendee, type AttendeeInput, type CollegeEvent } from '../../types/event';
+import { exportAttendeesToExcel, parseAttendeesFromFile } from '../../services/excelService';
+import { downloadPassBadgePng, generateQrDataUrl } from '../../utils/qrPass';
+import { AddAttendeeModal } from '../../components/modals/AddAttendeeModal';
+import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 
 interface AttendeeRosterViewProps {
   event: CollegeEvent;
@@ -132,7 +132,6 @@ export function AttendeeRosterView({
 
   return (
     <div className="space-y-5">
-      {/* Toolbar */}
       <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -189,7 +188,6 @@ export function AttendeeRosterView({
           </div>
         )}
 
-        {/* Search & Filters */}
         <div className="flex flex-wrap items-center gap-3 pt-1">
           <div className="relative flex-1 min-w-[220px]">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -241,7 +239,6 @@ export function AttendeeRosterView({
         </div>
       </div>
 
-      {/* Table */}
       <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
         {attendees.length === 0 ? (
           <div className="p-10 text-center space-y-3">
@@ -378,14 +375,12 @@ export function AttendeeRosterView({
         )}
       </div>
 
-      {/* Add Attendee Modal */}
       <AddAttendeeModal
         open={addOpen}
         onClose={() => setAddOpen(false)}
         onAdd={onAddAttendee}
       />
 
-      {/* QR Pass Quick Preview Modal */}
       {qrPreview && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4"
@@ -437,7 +432,6 @@ export function AttendeeRosterView({
         </div>
       )}
 
-      {/* Delete Confirmation */}
       <ConfirmDialog
         open={Boolean(deleteTarget)}
         title="Remove Registered Attendee"

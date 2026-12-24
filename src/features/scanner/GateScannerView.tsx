@@ -16,8 +16,8 @@ import {
   type CollegeEvent,
   type ScanLog,
   type VerificationOutcome,
-} from '../types/event';
-import { playErrorTone, playSuccessChime, playWarningBeep } from '../lib/sound';
+} from '../../types/event';
+import { playErrorTone, playSuccessChime, playWarningBeep } from '../../utils/sound';
 
 interface GateScannerViewProps {
   event: CollegeEvent;
@@ -244,7 +244,6 @@ export function GateScannerView({
 
   return (
     <div className="space-y-6">
-      {/* Top 4-column KPI strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-white border border-slate-200 rounded-xl p-4">
           <p className="text-xs font-medium text-slate-500">Registered Attendees</p>
@@ -293,9 +292,7 @@ export function GateScannerView({
         </div>
       )}
 
-      {/* Main 2-Column Gate Scanner + Verification Result */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left: Live QR Scanner & Input */}
         <section className="lg:col-span-7 bg-white border border-slate-200 rounded-xl p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -331,7 +328,6 @@ export function GateScannerView({
             </div>
           </div>
 
-          {/* Camera Viewport */}
           <div className="relative aspect-video w-full bg-slate-950 rounded-lg overflow-hidden border border-slate-200 flex items-center justify-center">
             <video
               ref={videoRef}
@@ -371,7 +367,6 @@ export function GateScannerView({
             )}
           </div>
 
-          {/* Camera Controls & QR Image Upload */}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2">
               {cameraActive ? (
@@ -433,7 +428,6 @@ export function GateScannerView({
             </div>
           )}
 
-          {/* USB Barcode Gun / Manual Pass Code Lookup */}
           <form onSubmit={handleManualSubmit} className="pt-3 border-t border-slate-200 space-y-2">
             <label
               htmlFor="manual-qr-input"
@@ -462,7 +456,6 @@ export function GateScannerView({
           </form>
         </section>
 
-        {/* Right: Verification Outcome Card */}
         <section className="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-5 space-y-4">
           <h2 className="text-base font-semibold text-slate-900">Verification Result</h2>
 
@@ -475,7 +468,6 @@ export function GateScannerView({
             </div>
           ) : (
             <div className="space-y-4">
-              {/* Explicit Semantic Outcome Banner (Icon + Label + Color) */}
               <div
                 className={`rounded-lg border p-4 flex items-start gap-3 ${
                   lastOutcome.result === 'checked_in'
@@ -597,7 +589,6 @@ export function GateScannerView({
         </section>
       </div>
 
-      {/* Recent Gate Activity Table */}
       <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
         <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
           <h3 className="text-sm font-semibold text-slate-900">Recent Gate Scan Log</h3>

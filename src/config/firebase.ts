@@ -1,4 +1,4 @@
-import { initializeApp } from 'firebase/app';
+import { initializeApp, type FirebaseOptions } from 'firebase/app';
 import {
   getAuth,
   GoogleAuthProvider,
@@ -7,15 +7,59 @@ import {
   type User,
 } from 'firebase/auth';
 import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
-import firebaseConfig from '../../firebase-applet-config.json';
 
-const app = initializeApp(firebaseConfig);
+interface LocalFirebaseConfig extends FirebaseOptions {
+  firestoreDatabaseId?: string;
+}
 
-const databaseId =
-  (firebaseConfig as { firestoreDatabaseId?: string }).firestoreDatabaseId ||
-  'ai-studio-43e0a107-1c76-4104-9db0-d58c197afb19';
+function loadFirebaseConfig(): { options: FirebaseOptions; databaseId?: string } {
+  const envApiKey = import.meta.env.VITE_FIREBASE_API_KEY as string | undefined;
+  const envProjectId = import.meta.env.VITE_FIREBASE_PROJECT_ID as string | undefined;
 
-export const db = getFirestore(app, databaseId);
+  if (envApiKey && envProjectId) {
+    return {
+      options: {
+        apiKey: envApiKey,
+        authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN as string | undefined,
+        projectId: envProjectId,
+        storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET as string | undefined,
+        messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID as string | undefined,
+        appId: import.meta.env.VITE_FIREBASE_APP_ID as string | undefined,
+      },
+      databaseId: (import.meta.env.VITE_FIREBASE_DATABASE_ID as string | undefined) || undefined,
+    };
+  }
+
+  // Fallback for local AI Studio runtime where firebase-applet-config.json exists (gitignored).
+  const localConfigs = import.meta.glob<LocalFirebaseConfig>('../../firebase-applet-config.json', {
+    eager: true,
+    import: 'default',
+  });
+  const localConfig = Object.values(localConfigs)[0];
+
+  if (localConfig?.apiKey && localConfig?.projectId) {
+    return {
+      options: {
+        apiKey: localConfig.apiKey,
+        authDomain: localConfig.authDomain,
+        projectId: localConfig.projectId,
+        storageBucket: localConfig.storageBucket,
+        messagingSenderId: localConfig.messagingSenderId,
+        appId: localConfig.appId,
+      },
+      databaseId: localConfig.firestoreDatabaseId || undefined,
+    };
+  }
+
+  throw new Error(
+    'Firebase configuration not found. Copy .env.example to .env.local (with VITE_FIREBASE_* values) or copy firebase-applet-config.example.json to firebase-applet-config.json.'
+  );
+}
+
+const { options: firebaseOptions, databaseId } = loadFirebaseConfig();
+const app = initializeApp(firebaseOptions);
+
+export const db = databaseId ? getFirestore(app, databaseId) : getFirestore(app);
 export const auth = getAuth(app);
 
 export const WORKSPACE_SCOPES = [
@@ -30,6 +74,7 @@ for (const scope of WORKSPACE_SCOPES) {
 provider.setCustomParameters({ prompt: 'select_account' });
 
 let isSigningIn = false;
+// Keep OAuth access tokens strictly in memory — never persist in localStorage or sessionStorage.
 let cachedAccessToken: string | null = null;
 
 export async function testConnection(): Promise<void> {

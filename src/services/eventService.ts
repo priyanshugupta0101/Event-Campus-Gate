@@ -23,11 +23,18 @@ import {
   type ScanResultType,
   type VerificationOutcome,
 } from '../types/event';
-import { db, handleFirestoreError, OperationType } from './firebase';
+import { db, handleFirestoreError, OperationType } from '../config/firebase';
+import { isSafeExternalUrl } from '../utils/security';
 
 function makeSafeId(prefix: string): string {
   const rand = Math.random().toString(36).slice(2, 8);
   return `${prefix}_${Date.now().toString(36)}_${rand}`.replace(/[^a-zA-Z0-9_-]/g, '');
+}
+
+function normalizeOptionalUrl(raw: string | undefined): string {
+  const trimmed = (raw || '').trim().slice(0, FIELD_LIMITS.urlMax);
+  if (!trimmed) return '';
+  return isSafeExternalUrl(trimmed) ? trimmed : '';
 }
 
 export function generatePassCode(rollNumber?: string): string {
@@ -154,7 +161,7 @@ export async function createEvent(
       organizerEmail: organizerEmail.slice(0, FIELD_LIMITS.emailMax),
       sheetId: '',
       sheetUrl: '',
-      googleFormUrl: (input.googleFormUrl || '').trim().slice(0, FIELD_LIMITS.urlMax),
+      googleFormUrl: normalizeOptionalUrl(input.googleFormUrl),
       gates: cleanGates,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
@@ -190,7 +197,7 @@ export async function updateEventMeta(
       venue: input.venue.trim().slice(0, FIELD_LIMITS.venueMax),
       eventDate: input.eventDate.trim().slice(0, FIELD_LIMITS.eventDateMax),
       gates: cleanGates,
-      googleFormUrl: input.googleFormUrl.trim().slice(0, FIELD_LIMITS.urlMax),
+      googleFormUrl: normalizeOptionalUrl(input.googleFormUrl),
       updatedAt: serverTimestamp(),
     });
   } catch (error) {
@@ -207,7 +214,7 @@ export async function updateEventSheetLink(
   try {
     await updateDoc(doc(db, 'events', eventId), {
       sheetId: sheetId.trim().slice(0, FIELD_LIMITS.emailMax),
-      sheetUrl: sheetUrl.trim().slice(0, FIELD_LIMITS.urlMax),
+      sheetUrl: normalizeOptionalUrl(sheetUrl),
       updatedAt: serverTimestamp(),
     });
   } catch (error) {
@@ -345,7 +352,6 @@ export async function writeScanLog(
 
 export function extractPassCodeFromQrRaw(rawQr: string): string {
   const trimmed = rawQr.trim();
-  // Support structured JSON QR payloads or CampusGate URI payloads if scanned from external QR generators
   if (trimmed.startsWith('{') && trimmed.endsWith('}')) {
     try {
       const parsed = JSON.parse(trimmed) as { passCode?: string; code?: string; id?: string };
@@ -375,7 +381,6 @@ export async function processGateVerification(params: {
   const code = extractPassCodeFromQrRaw(rawInput);
   const nowIso = new Date().toISOString();
 
-  // Match by passCode (exact case-insensitive) or rollNumber (case-insensitive)
   const matched = attendees.find(
     (a) =>
       a.passCode.toUpperCase() === code.toUpperCase() ||
@@ -530,86 +535,3 @@ export async function deleteEventAndChildren(eventId: string, organizerUid: stri
     handleFirestoreError(error, OperationType.DELETE, `events/${eventId}`);
   }
 }
-
-export const SAMPLE_COLLEGE_ATTENDEES: AttendeeInput[] = [
-  {
-    passCode: 'CG-22CS101-A8K2',
-    fullName: 'Aarav Sharma',
-    rollNumber: '22CS101',
-    email: 'aarav.sharma@campus.edu',
-    phone: '+91 98765 43210',
-    department: 'Computer Science',
-    year: '3rd Year',
-    ticketType: 'Participant',
-  },
-  {
-    passCode: 'CG-22EC204-M4P9',
-    fullName: 'Diya Patel',
-    rollNumber: '22EC204',
-    email: 'diya.patel@campus.edu',
-    phone: '+91 98234 56789',
-    department: 'Electronics & Comm',
-    year: '3rd Year',
-    ticketType: 'Participant',
-  },
-  {
-    passCode: 'CG-21ME088-R7T1',
-    fullName: 'Rohan Kulkarni',
-    rollNumber: '21ME088',
-    email: 'rohan.k@campus.edu',
-    phone: '+91 97654 11223',
-    department: 'Mechanical Engg',
-    year: '4th Year',
-    ticketType: 'Volunteer',
-  },
-  {
-    passCode: 'CG-23IT045-K2N6',
-    fullName: 'Sneha Nair',
-    rollNumber: '23IT045',
-    email: 'sneha.nair@campus.edu',
-    phone: '+91 99112 33445',
-    department: 'Information Tech',
-    year: '2nd Year',
-    ticketType: 'Participant',
-  },
-  {
-    passCode: 'CG-22CS149-W5Q8',
-    fullName: 'Kabir Verma',
-    rollNumber: '22CS149',
-    email: 'kabir.verma@campus.edu',
-    phone: '+91 98110 77889',
-    department: 'Computer Science',
-    year: '3rd Year',
-    ticketType: 'Speaker',
-  },
-  {
-    passCode: 'CG-24AI019-Z9B3',
-    fullName: 'Meera Iyer',
-    rollNumber: '24AI019',
-    email: 'meera.iyer@campus.edu',
-    phone: '+91 98450 99001',
-    department: 'AI & Data Science',
-    year: '1st Year',
-    ticketType: 'Participant',
-  },
-  {
-    passCode: 'CG-21CE031-V3L7',
-    fullName: 'Vikram Singh',
-    rollNumber: '21CE031',
-    email: 'vikram.singh@campus.edu',
-    phone: '+91 97123 45601',
-    department: 'Civil Engg',
-    year: '4th Year',
-    ticketType: 'VIP',
-  },
-  {
-    passCode: 'CG-23CS078-H6J4',
-    fullName: 'Ananya Deshmukh',
-    rollNumber: '23CS078',
-    email: 'ananya.d@campus.edu',
-    phone: '+91 98901 23456',
-    department: 'Computer Science',
-    year: '2nd Year',
-    ticketType: 'Participant',
-  },
-];

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, Download, Printer, ScanLine, Search } from 'lucide-react';
-import { type Attendee, type CollegeEvent } from '../types/event';
-import { downloadPassBadgePng, generateQrDataUrl } from '../lib/qrPass';
+import { type Attendee, type CollegeEvent } from '../../types/event';
+import { downloadPassBadgePng, generateQrDataUrl } from '../../utils/qrPass';
 
 interface QrPassStudioViewProps {
   event: CollegeEvent;

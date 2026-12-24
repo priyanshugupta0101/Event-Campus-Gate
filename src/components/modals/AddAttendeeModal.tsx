@@ -5,8 +5,8 @@ import {
   FIELD_LIMITS,
   PASS_CODE_REGEX,
   type TicketType,
-} from '../types/event';
-import { generatePassCode } from '../lib/eventService';
+} from '../../types/event';
+import { generatePassCode } from '../../services/eventService';
 
 interface AddAttendeeModalProps {
   open: boolean;

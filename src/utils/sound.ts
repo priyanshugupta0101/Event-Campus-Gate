@@ -3,7 +3,9 @@ let audioCtx: AudioContext | null = null;
 function getAudioContext(): AudioContext | null {
   if (typeof window === 'undefined') return null;
   if (!audioCtx) {
-    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (AudioCtx) {
       audioCtx = new AudioCtx();
     }
@@ -14,7 +16,13 @@ function getAudioContext(): AudioContext | null {
   return audioCtx;
 }
 
-function playTone(freq: number, startOffset: number, duration: number, type: OscillatorType = 'sine', gainLevel = 0.12) {
+function playTone(
+  freq: number,
+  startOffset: number,
+  duration: number,
+  type: OscillatorType = 'sine',
+  gainLevel = 0.12
+) {
   const ctx = getAudioContext();
   if (!ctx) return;
 

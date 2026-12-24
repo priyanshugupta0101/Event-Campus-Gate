@@ -9,17 +9,18 @@ import {
   RefreshCw,
   Upload,
 } from 'lucide-react';
-import { type Attendee, type AttendeeInput, type CollegeEvent } from '../types/event';
+import { type Attendee, type AttendeeInput, type CollegeEvent } from '../../types/event';
+import { exportAttendeesToExcel } from '../../services/excelService';
 import {
   createAttendanceSpreadsheet,
-  exportAttendeesToExcel,
   extractSpreadsheetId,
   getSpreadsheetMetadata,
   importAttendeesFromGoogleSheet,
   syncFullRosterToSheet,
-} from '../lib/sheetsAndExcel';
-import { ConfirmDialog } from './ConfirmDialog';
-import { GoogleSignInButton } from './GoogleSignInButton';
+} from '../../services/sheetsService';
+import { isSafeExternalUrl } from '../../utils/security';
+import { ConfirmDialog } from '../../components/common/ConfirmDialog';
+import { GoogleSignInButton } from '../../components/auth/GoogleSignInButton';
 
 interface SheetsExcelSyncViewProps {
   event: CollegeEvent;
@@ -96,7 +97,7 @@ export function SheetsExcelSyncView({
           text: `Connected to "${meta.title}" (${meta.sheetTitles.join(', ')}).`,
         });
       } else {
-        const fallbackUrl = `https://docs.google.com/spreadsheets/d/${extracted}/edit`;
+        const fallbackUrl = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(extracted)}/edit`;
         await onSaveSheetLink(extracted, fallbackUrl);
         setSheetInput(fallbackUrl);
         setNotice({
@@ -174,6 +175,8 @@ export function SheetsExcelSyncView({
   };
 
   const checkedInCount = attendees.filter((a) => a.status === 'checked_in').length;
+  const safeSheetUrl = isSafeExternalUrl(event.sheetUrl) ? event.sheetUrl : '';
+  const safeFormUrl = isSafeExternalUrl(event.googleFormUrl) ? event.googleFormUrl : '';
 
   return (
     <div className="space-y-6">
@@ -190,7 +193,6 @@ export function SheetsExcelSyncView({
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left: Google Sheets & Google Form Response Sync */}
         <section className="lg:col-span-7 bg-white border border-slate-200 rounded-xl p-6 space-y-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="space-y-1">
@@ -222,7 +224,6 @@ export function SheetsExcelSyncView({
             </div>
           )}
 
-          {/* Create or Link Sheet */}
           <div className="pt-2 border-t border-slate-200 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
@@ -272,7 +273,6 @@ export function SheetsExcelSyncView({
             </form>
           </div>
 
-          {/* Connected Sheet Controls */}
           {event.sheetId && (
             <div className="bg-slate-50 border border-slate-200 rounded-lg p-4 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -280,9 +280,9 @@ export function SheetsExcelSyncView({
                   <p className="text-xs font-semibold text-slate-900">Linked Spreadsheet</p>
                   <p className="text-xs font-mono text-slate-500 truncate">{event.sheetId}</p>
                 </div>
-                {event.sheetUrl && (
+                {safeSheetUrl && (
                   <a
-                    href={event.sheetUrl}
+                    href={safeSheetUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-blue-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
@@ -336,11 +336,11 @@ export function SheetsExcelSyncView({
             </div>
           )}
 
-          {event.googleFormUrl && (
+          {safeFormUrl && (
             <div className="pt-2 border-t border-slate-200 flex items-center justify-between text-xs">
               <span className="text-slate-600">Linked Registration Google Form</span>
               <a
-                href={event.googleFormUrl}
+                href={safeFormUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1 font-medium text-blue-700 hover:underline"
@@ -352,7 +352,6 @@ export function SheetsExcelSyncView({
           )}
         </section>
 
-        {/* Right: Excel (.xlsx / .csv) Export */}
         <section className="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-6 space-y-5">
           <div className="space-y-1">
             <h2 className="text-base font-semibold text-slate-900">Excel & CSV Downloads</h2>
@@ -416,7 +415,6 @@ export function SheetsExcelSyncView({
         </section>
       </div>
 
-      {/* Explicit Confirmation Modal before updating/overwriting Google Sheet contents */}
       <ConfirmDialog
         open={confirmSyncOpen}
         title="Overwrite Google Sheet Roster?"

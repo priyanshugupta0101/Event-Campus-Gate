@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { X } from 'lucide-react';
-import { type CollegeEvent, FIELD_LIMITS } from '../types/event';
+import { type CollegeEvent, FIELD_LIMITS } from '../../types/event';
+import { isSafeExternalUrl } from '../../utils/security';
 
 interface EventModalProps {
   open: boolean;
@@ -52,6 +53,12 @@ export function EventModal({ open, initialEvent, onClose, onSave }: EventModalPr
       return;
     }
 
+    const trimmedFormUrl = googleFormUrl.trim();
+    if (trimmedFormUrl && !isSafeExternalUrl(trimmedFormUrl)) {
+      setError('Google Form URL must start with https:// or http://.');
+      return;
+    }
+
     setSaving(true);
     try {
       await onSave({
@@ -59,7 +66,7 @@ export function EventModal({ open, initialEvent, onClose, onSave }: EventModalPr
         venue: venue.trim(),
         eventDate: eventDate.trim() || new Date().toISOString().slice(0, 10),
         gates,
-        googleFormUrl: googleFormUrl.trim(),
+        googleFormUrl: trimmedFormUrl,
       });
       onClose();
     } catch (err) {

@@ -25,7 +25,6 @@ export async function downloadPassBadgePng(
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
 
-  // Clean white card with slate frame
   ctx.fillStyle = '#FFFFFF';
   ctx.fillRect(0, 0, width, height);
 
@@ -33,7 +32,6 @@ export async function downloadPassBadgePng(
   ctx.lineWidth = 2;
   ctx.strokeRect(12, 12, width - 24, height - 24);
 
-  // Top cobalt header band
   ctx.fillStyle = '#0F172A';
   ctx.fillRect(12, 12, width - 24, 82);
 
@@ -45,7 +43,6 @@ export async function downloadPassBadgePng(
   ctx.font = '700 24px sans-serif';
   ctx.fillText(event.title.slice(0, 38), 36, 74);
 
-  // Attendee details (Left column)
   ctx.fillStyle = '#64748B';
   ctx.font = '600 12px sans-serif';
   ctx.fillText('ATTENDEE NAME', 36, 134);
@@ -74,7 +71,6 @@ export async function downloadPassBadgePng(
   ctx.font = '500 15px sans-serif';
   ctx.fillText(`${event.venue}  ·  ${event.eventDate}`, 36, 298);
 
-  // Pass Code Box at bottom-left
   ctx.fillStyle = '#F1F5F9';
   ctx.fillRect(36, 326, 390, 56);
   ctx.strokeStyle = '#E2E8F0';
@@ -89,7 +85,6 @@ export async function downloadPassBadgePng(
   ctx.font = '700 18px monospace';
   ctx.fillText(attendee.passCode, 50, 370);
 
-  // QR Code (Right column)
   const qrDataUrl = await generateQrDataUrl(attendee.passCode, 250);
   const img = new Image();
   await new Promise<void>((resolve, reject) => {

@@ -24,7 +24,8 @@ import {
   googleSignIn,
   logout,
   subscribeAuth,
-} from './lib/firebase';
+} from './config/firebase';
+import { SAMPLE_COLLEGE_ATTENDEES } from './constants/sampleData';
 import {
   addAttendee,
   bulkImportAttendees,
@@ -33,21 +34,21 @@ import {
   markAttendeeSheetSynced,
   processGateVerification,
   resetAttendeeCheckIn,
-  SAMPLE_COLLEGE_ATTENDEES,
   subscribeAttendees,
   subscribeEvents,
   subscribeScanLogs,
   updateEventMeta,
   updateEventSheetLink,
-} from './lib/eventService';
-import { appendCheckInToSheet, exportAttendeesToExcel } from './lib/sheetsAndExcel';
-import { AuthGate } from './components/AuthGate';
-import { ErrorBoundary } from './components/ErrorBoundary';
-import { EventModal } from './components/EventModal';
-import { GateScannerView } from './components/GateScannerView';
-import { AttendeeRosterView } from './components/AttendeeRosterView';
-import { QrPassStudioView } from './components/QrPassStudioView';
-import { SheetsExcelSyncView } from './components/SheetsExcelSyncView';
+} from './services/eventService';
+import { exportAttendeesToExcel } from './services/excelService';
+import { appendCheckInToSheet } from './services/sheetsService';
+import { AuthGate } from './components/auth/AuthGate';
+import { ErrorBoundary } from './components/common/ErrorBoundary';
+import { EventModal } from './components/modals/EventModal';
+import { GateScannerView } from './features/scanner/GateScannerView';
+import { AttendeeRosterView } from './features/roster/AttendeeRosterView';
+import { QrPassStudioView } from './features/passes/QrPassStudioView';
+import { SheetsExcelSyncView } from './features/sync/SheetsExcelSyncView';
 
 type ActiveTab = 'scanner' | 'roster' | 'passes' | 'export';
 
@@ -100,7 +101,6 @@ function CampusGateApp() {
     }
   };
 
-  // Subscribe to organizer's events
   useEffect(() => {
     if (!authReady || !user?.uid) {
       setEvents([]);
@@ -120,14 +120,12 @@ function CampusGateApp() {
 
   const currentEvent = events.find((e) => e.id === selectedEventId) || null;
 
-  // Keep active gate synced with selected event
   useEffect(() => {
     if (currentEvent && currentEvent.gates.length > 0) {
       setActiveGate((prev) => (currentEvent.gates.includes(prev) ? prev : currentEvent.gates[0]));
     }
   }, [currentEvent]);
 
-  // Subscribe to attendees and scan logs for selected event
   useEffect(() => {
     if (!authReady || !user?.uid || !selectedEventId) {
       setAttendees([]);
@@ -179,7 +177,6 @@ function CampusGateApp() {
         scannerEmail: user.email || 'Gate Operator',
       });
 
-      // Live append to Google Sheets if connected and enabled
       if (
         outcome.result === 'checked_in' &&
         outcome.attendee &&
@@ -259,7 +256,6 @@ function CampusGateApp() {
 
   return (
     <div className="min-h-screen bg-slate-50 flex">
-      {/* Mobile Sidebar Backdrop */}
       {mobileMenuOpen && (
         <div
           className="fixed inset-0 z-30 bg-slate-900/40 lg:hidden"
@@ -267,7 +263,6 @@ function CampusGateApp() {
         />
       )}
 
-      {/* Left Sidebar (256px) */}
       <aside
         className={`fixed inset-y-0 left-0 z-40 w-64 bg-white border-r border-slate-200 flex flex-col transition-transform duration-150 lg:static lg:translate-x-0 print:hidden ${
           mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
@@ -287,7 +282,6 @@ function CampusGateApp() {
           </button>
         </div>
 
-        {/* Event Selector */}
         <div className="p-4 border-b border-slate-200 space-y-2.5">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-slate-500">Active Event</span>
@@ -341,7 +335,6 @@ function CampusGateApp() {
           )}
         </div>
 
-        {/* Navigation Links */}
         <nav className="flex-1 p-3 space-y-1">
           {navItems.map((item) => {
             const Icon = item.icon;
@@ -367,7 +360,6 @@ function CampusGateApp() {
           })}
         </nav>
 
-        {/* User Footer */}
         <div className="p-4 border-t border-slate-200 space-y-3">
           <div className="min-w-0">
             <p className="text-xs font-medium text-slate-900 truncate">
@@ -386,9 +378,7 @@ function CampusGateApp() {
         </div>
       </aside>
 
-      {/* Main Content */}
       <div className="flex-1 min-w-0 flex flex-col">
-        {/* Top Bar Contract */}
         <header className="h-16 bg-white border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between gap-8 print:hidden">
           <div className="flex items-center gap-3 min-w-0">
             <button

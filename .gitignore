@@ -1,8 +1,33 @@
+# Dependencies
 node_modules/
+.pnp
+.pnp.js
+
+# Build & output
 build/
 dist/
 coverage/
-.DS_Store
-*.log
-.env*
+*.tsbuildinfo
+
+# Environment variables & local secrets
+.env
+.env.*
 !.env.example
+
+# Firebase & cloud credentials (keep local only, never commit)
+firebase-applet-config.json
+service-account*.json
+firebase-debug.log*
+firestore-debug.log*
+.firebase/
+*.pem
+*.key
+
+# Editor & OS files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
+*.swp
+*.swo
