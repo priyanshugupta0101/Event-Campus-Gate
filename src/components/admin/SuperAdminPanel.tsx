@@ -1,4 +1,4 @@
-import { useMemo, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from 'react';
 import {
   Check,
   Copy,
@@ -124,7 +124,15 @@ export function SuperAdminPanel({
   onUpdateMember,
   onDeleteMember,
 }: SuperAdminPanelProps) {
-  const [activeTab, setActiveTab] = useState<AdminTab>('overview');
+  const [activeTab, setActiveTab] = useState<AdminTab>(() => {
+    try {
+      const saved = sessionStorage.getItem('esummit_admin_tab') as AdminTab | null;
+      if (saved && NAV_ITEMS.some((item) => item.id === saved)) return saved;
+    } catch {
+      // Ignore storage error
+    }
+    return 'overview';
+  });
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -149,6 +157,12 @@ export function SuperAdminPanel({
   const [confirmPinDraft, setConfirmPinDraft] = useState('');
   const [settingsMsg, setSettingsMsg] = useState<string | null>(null);
   const [settingsErr, setSettingsErr] = useState<string | null>(null);
+
+  useEffect(() => {
+    setEventNameDraft(settings.eventName);
+    setEventDateDraft(settings.eventDate);
+    setVenueDraft(settings.venue);
+  }, [settings.eventName, settings.eventDate, settings.venue]);
 
   const showNotice = (text: string) => {
     setNotice(text);
@@ -313,6 +327,11 @@ export function SuperAdminPanel({
 
   const selectTab = (tab: AdminTab) => {
     setActiveTab(tab);
+    try {
+      sessionStorage.setItem('esummit_admin_tab', tab);
+    } catch {
+      // Ignore storage error
+    }
     setMobileMenuOpen(false);
   };
 

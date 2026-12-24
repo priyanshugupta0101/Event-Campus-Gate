@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { CheckCircle2, Download, Mail, RefreshCw, Send, Unlink } from 'lucide-react';
 import type { EmailStatus, EventSettings, Registration } from '../../types/esummit';
 import {
@@ -45,6 +45,11 @@ export function EmailQrTab({
   const [progressText, setProgressText] = useState('');
   const [summary, setSummary] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    setSubject(settings.emailSubject);
+    setMessage(settings.emailMessage);
+  }, [settings.emailSubject, settings.emailMessage]);
 
   const isConnected = Boolean(googleToken && googleEmail);
   const isPersonalGmail = Boolean(

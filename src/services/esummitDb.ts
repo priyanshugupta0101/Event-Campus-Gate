@@ -1308,3 +1308,133 @@ async function recordCheckInLog(record: CheckInRecord): Promise<void> {
     handleFirestoreError(err, OperationType.CREATE, `${COLLECTIONS.checkIns}/${record.id}`);
   }
 }
+
+const CLOUD_MIGRATION_FLAG = 'esummit_cloud_migrated_v1';
+
+export async function migrateLocalDataToCloud(params: {
+  cloudRegistrations: Registration[];
+  cloudMembers: TeamMember[];
+  cloudSettings: EventSettings;
+}): Promise<void> {
+  if (!isFirebaseConfigured) return;
+  try {
+    if (localStorage.getItem(CLOUD_MIGRATION_FLAG) === '1') return;
+  } catch {
+    return;
+  }
+
+  const localRegs = readLocal<Registration[]>(LOCAL_KEYS.registrations, []);
+  const localMembers = readLocal<TeamMember[]>(LOCAL_KEYS.members, []);
+  const localSettings = readLocal<EventSettings | null>(LOCAL_KEYS.eventSettings, null);
+
+  if (localRegs.length === 0 && localMembers.length === 0 && !localSettings) {
+    try {
+      localStorage.setItem(CLOUD_MIGRATION_FLAG, '1');
+    } catch {
+      // Ignore
+    }
+    return;
+  }
+
+  const db = requireDb();
+
+  // Migrate missing event settings if cloud settings have never been saved
+  if (localSettings && !params.cloudSettings.updatedAt) {
+    try {
+      await saveEventSettings(localSettings);
+    } catch (err) {
+      console.error('Local settings migration skipped:', err);
+    }
+  }
+
+  // Migrate missing registrations without creating duplicates
+  const existingPassIds = new Set(params.cloudRegistrations.map((r) => r.passId.toLowerCase()));
+  const existingEmails = new Set(
+    params.cloudRegistrations.map((r) => r.email.trim().toLowerCase()).filter(Boolean)
+  );
+  const missingRegs = localRegs.filter((r) => {
+    if (!r.name?.trim()) return false;
+    const passKey = (r.passId || '').toLowerCase();
+    const emailKey = (r.email || '').trim().toLowerCase();
+    if (passKey && existingPassIds.has(passKey)) return false;
+    if (emailKey && existingEmails.has(emailKey)) return false;
+    return true;
+  });
+
+  for (let i = 0; i < missingRegs.length; i += 400) {
+    const chunk = missingRegs.slice(i, i + 400);
+    const batch = writeBatch(db);
+    for (const r of chunk) {
+      const safeDocId = sanitizePassId(r.id || makeDocId('MIG'));
+      const passId = sanitizePassId(r.passId || safeDocId);
+      batch.set(doc(db, COLLECTIONS.registrations, safeDocId), {
+        passId,
+        name: String(r.name || '').trim().slice(0, ESUMMIT_LIMITS.nameMax),
+        phone: String(r.phone || '').trim().slice(0, ESUMMIT_LIMITS.phoneMax),
+        email: String(r.email || '').trim().slice(0, ESUMMIT_LIMITS.emailMax),
+        purpose: String(r.purpose || 'General Entry').trim().slice(0, ESUMMIT_LIMITS.purposeMax),
+        passType: String(r.passType || 'Standard').trim().slice(0, ESUMMIT_LIMITS.passTypeMax),
+        organization: String(r.organization || '').trim().slice(0, ESUMMIT_LIMITS.organizationMax),
+        source: r.source === 'import' || r.source === 'qr_scan' ? r.source : 'manual',
+        qrPayload: String(r.qrPayload || passId).slice(0, ESUMMIT_LIMITS.qrPayloadMax),
+        qrGeneratedAt: String(r.qrGeneratedAt || '').slice(0, 60),
+        emailSentAt: String(r.emailSentAt || '').slice(0, 60),
+        emailStatus: r.emailStatus === 'sent' || r.emailStatus === 'failed' ? r.emailStatus : 'pending',
+        checkedIn: Boolean(r.checkedIn),
+        checkedInAt: String(r.checkedInAt || '').slice(0, 60),
+        checkedInByMemberId: String(r.checkedInByMemberId || '').slice(0, 128),
+        checkedInByName: String(r.checkedInByName || '').slice(0, 120),
+        checkedInByDomain: String(r.checkedInByDomain || '').slice(0, 60),
+        sheetSynced: Boolean(r.sheetSynced),
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+    try {
+      await batch.commit();
+    } catch (err) {
+      console.error('Local registrations migration batch failed:', err);
+    }
+  }
+
+  // Migrate missing team members
+  const existingPins = new Set(params.cloudMembers.map((m) => m.pinCode));
+  const existingNames = new Set(params.cloudMembers.map((m) => m.name.trim().toLowerCase()));
+  const missingMembers = localMembers.filter((m) => {
+    const cleanName = (m.name || '').trim();
+    if (cleanName.length < 2) return false;
+    return !existingNames.has(cleanName.toLowerCase()) && !existingPins.has(m.pinCode);
+  });
+
+  if (missingMembers.length > 0) {
+    const batch = writeBatch(db);
+    for (const m of missingMembers) {
+      const safeId = sanitizePassId(m.id || makeDocId('MEM'));
+      const pinCode = isValidFourDigitPin(m.pinCode)
+        ? m.pinCode
+        : generateUniqueFourDigitPin(existingPins);
+      existingPins.add(pinCode);
+      batch.set(doc(db, COLLECTIONS.members, safeId), {
+        name: m.name.trim().slice(0, ESUMMIT_LIMITS.memberNameMax),
+        domain: m.domain,
+        pinCode,
+        isActive: Boolean(m.isActive),
+        checkInCount: Math.max(0, Math.min(100000, Math.floor(Number(m.checkInCount) || 0))),
+        lastCheckInAt: String(m.lastCheckInAt || '').slice(0, 60),
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+    try {
+      await batch.commit();
+    } catch (err) {
+      console.error('Local members migration failed:', err);
+    }
+  }
+
+  try {
+    localStorage.setItem(CLOUD_MIGRATION_FLAG, '1');
+  } catch {
+    // Ignore
+  }
+}

@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { CheckCircle2, Download, ExternalLink, FilePlus2, RefreshCw, Unlink } from 'lucide-react';
 import type { CheckInRecord, EventSettings, Registration, TeamMember } from '../../types/esummit';
 import {
@@ -50,6 +50,12 @@ export function SheetSyncTab({
   const [confirmSyncOpen, setConfirmSyncOpen] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    setSheetLink(settings.sheetLink);
+    setDriveLink(settings.driveLink);
+    setExcelFileName(settings.excelFileName);
+  }, [settings.sheetLink, settings.driveLink, settings.excelFileName]);
 
   const isConnected = Boolean(googleToken && googleEmail);
   const spreadsheetId = extractSpreadsheetId(sheetLink || settings.sheetLink);

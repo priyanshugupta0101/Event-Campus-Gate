@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   clearWorkspaceToken,
   connectGoogleWorkspace,
@@ -21,6 +21,7 @@ import {
   deleteRegistration,
   deleteTeamMember,
   ensureSecuritySettings,
+  migrateLocalDataToCloud,
   processDeskQrScan,
   regenerateRegistrationQr,
   resetRegistrationCheckIn,
@@ -39,19 +40,61 @@ import { PinLoginScreen, type LoginRoleTab } from './components/auth/PinLoginScr
 import { SuperAdminPanel } from './components/admin/SuperAdminPanel';
 import { TeamMemberPanel } from './components/desk/TeamMemberPanel';
 
+const AUTH_SESSION_STORAGE_KEY = 'esummit_auth_session_v1';
+
+function loadSavedSession(): AuthSession | null {
+  try {
+    const raw = localStorage.getItem(AUTH_SESSION_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as AuthSession | null;
+    if (!parsed || typeof parsed !== 'object') return null;
+    if (parsed.role === 'super_admin' && typeof parsed.label === 'string') {
+      return { role: 'super_admin', label: parsed.label };
+    }
+    if (parsed.role === 'member' && parsed.member && typeof parsed.member.id === 'string') {
+      return { role: 'member', member: parsed.member };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function savePersistedSession(next: AuthSession | null): void {
+  try {
+    if (next) {
+      localStorage.setItem(AUTH_SESSION_STORAGE_KEY, JSON.stringify(next));
+    } else {
+      localStorage.removeItem(AUTH_SESSION_STORAGE_KEY);
+    }
+  } catch {
+    // Storage unavailable
+  }
+}
+
 export default function App() {
-  const [session, setSession] = useState<AuthSession | null>(null);
+  const [session, setSessionState] = useState<AuthSession | null>(() => loadSavedSession());
   const [settings, setSettings] = useState<EventSettings>(DEFAULT_EVENT_SETTINGS);
   const [registrations, setRegistrations] = useState<Registration[]>([]);
   const [members, setMembers] = useState<TeamMember[]>([]);
   const [checkIns, setCheckIns] = useState<CheckInRecord[]>([]);
   const [dataError, setDataError] = useState<string | null>(null);
 
+  const [settingsLoaded, setSettingsLoaded] = useState(false);
+  const [registrationsLoaded, setRegistrationsLoaded] = useState(false);
+  const [membersLoaded, setMembersLoaded] = useState(false);
+  const migrationStartedRef = useRef(false);
+
   // Connected Google Workspace state (strictly in memory — never persisted in localStorage)
   const [googleEmail, setGoogleEmail] = useState<string | null>(null);
   const [googleToken, setGoogleToken] = useState<string | null>(null);
   const [isConnectingGoogle, setIsConnectingGoogle] = useState(false);
   const [googleError, setGoogleError] = useState<string | null>(null);
+
+  const setSession = (next: AuthSession | null) => {
+    savePersistedSession(next);
+    setSessionState(next);
+  };
 
   useEffect(() => {
     void ensureSecuritySettings().catch((err) => {
@@ -60,9 +103,24 @@ export default function App() {
 
     const unsubs: (() => void)[] = [];
     try {
-      unsubs.push(subscribeEventSettings(setSettings));
-      unsubs.push(subscribeRegistrations(setRegistrations));
-      unsubs.push(subscribeMembers(setMembers));
+      unsubs.push(
+        subscribeEventSettings((next) => {
+          setSettings(next);
+          setSettingsLoaded(true);
+        })
+      );
+      unsubs.push(
+        subscribeRegistrations((next) => {
+          setRegistrations(next);
+          setRegistrationsLoaded(true);
+        })
+      );
+      unsubs.push(
+        subscribeMembers((next) => {
+          setMembers(next);
+          setMembersLoaded(true);
+        })
+      );
       unsubs.push(subscribeCheckIns(setCheckIns));
       unsubs.push(
         subscribeWorkspaceAuth((user, token) => {
@@ -78,6 +136,34 @@ export default function App() {
       for (const fn of unsubs) fn();
     };
   }, []);
+
+  // Automatically recover any pre-Firebase browser records once cloud data loads
+  useEffect(() => {
+    if (
+      !isFirebaseConfigured ||
+      migrationStartedRef.current ||
+      !settingsLoaded ||
+      !registrationsLoaded ||
+      !membersLoaded
+    ) {
+      return;
+    }
+    migrationStartedRef.current = true;
+    void migrateLocalDataToCloud({
+      cloudRegistrations: registrations,
+      cloudMembers: members,
+      cloudSettings: settings,
+    });
+  }, [members, membersLoaded, registrations, registrationsLoaded, settings, settingsLoaded]);
+
+  // Keep persisted team member session valid once cloud members load
+  useEffect(() => {
+    if (!membersLoaded || session?.role !== 'member') return;
+    const live = members.find((m) => m.id === session.member.id);
+    if (!live || !live.isActive) {
+      setSession(null);
+    }
+  }, [members, membersLoaded, session]);
 
   const handleConnectGoogle = async () => {
     setIsConnectingGoogle(true);
