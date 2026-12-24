@@ -27,6 +27,8 @@ interface SheetsExcelSyncViewProps {
   attendees: Attendee[];
   accessToken: string | null;
   autoSyncSheets: boolean;
+  isLocalMode?: boolean;
+  onOpenCloudSetup?: () => void;
   onToggleAutoSync: (enabled: boolean) => void;
   onReconnectGoogle: () => Promise<void>;
   onSaveSheetLink: (sheetId: string, sheetUrl: string) => Promise<void>;
@@ -38,6 +40,8 @@ export function SheetsExcelSyncView({
   attendees,
   accessToken,
   autoSyncSheets,
+  isLocalMode = false,
+  onOpenCloudSetup,
   onToggleAutoSync,
   onReconnectGoogle,
   onSaveSheetLink,
@@ -204,7 +208,15 @@ export function SheetsExcelSyncView({
               </p>
             </div>
 
-            {accessToken ? (
+            {isLocalMode ? (
+              <button
+                type="button"
+                onClick={onOpenCloudSetup}
+                className="px-3.5 py-2 text-xs font-medium text-blue-700 bg-blue-50 border border-blue-200 rounded-lg hover:bg-blue-100 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              >
+                Cloud Sync Guide
+              </button>
+            ) : accessToken ? (
               <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700">
                 <CheckCircle2 className="w-4 h-4" />
                 Google Sheets Connected
@@ -217,12 +229,24 @@ export function SheetsExcelSyncView({
             )}
           </div>
 
-          {!accessToken && (
+          {isLocalMode ? (
+            <div className="bg-amber-50 border border-amber-200 rounded-lg p-3.5 text-xs text-amber-900 leading-relaxed">
+              Running in <span className="font-semibold">Local Device Mode</span> — Excel (.xlsx) and CSV downloads work right now without setup. To enable live Google Sheets sync and Google Sign-In on Vercel, click{' '}
+              <button
+                type="button"
+                onClick={onOpenCloudSetup}
+                className="underline font-medium cursor-pointer"
+              >
+                Cloud Sync Guide
+              </button>{' '}
+              and add your Firebase environment variables in Vercel.
+            </div>
+          ) : !accessToken ? (
             <div className="bg-slate-50 border border-slate-200 rounded-lg p-3.5 text-xs text-slate-600 leading-relaxed">
               Your Google Sheets access token is kept strictly in memory for security. Click{' '}
               <span className="font-medium text-slate-900">Connect Google Sheets</span> above to authorize spreadsheet creation, live check-in appending, and Google Form sheet imports for this session.
             </div>
-          )}
+          ) : null}
 
           <div className="pt-2 border-t border-slate-200 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">

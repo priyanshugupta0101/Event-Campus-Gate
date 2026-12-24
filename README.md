@@ -51,8 +51,24 @@ A college event QR gate check-in, attendee verification, and attendance tracking
 ├── index.html                          # Vite HTML entry point
 ├── package.json                        # Dependencies & scripts
 ├── tsconfig.json                       # TypeScript configuration
+├── vercel.json                         # Vercel Vite build, SPA rewrite & headers
 └── vite.config.ts                      # Vite build configuration
 ```
+
+## Deploy to Vercel
+
+1. Push/sync this repository to GitHub (keep `firebase-applet-config.json` and `.env.local` out of Git).
+2. In **Vercel**, import the GitHub repository (Vercel auto-detects Vite using `vercel.json`: build command `npm run build`, output directory `dist`).
+3. Go to **Vercel → Project Settings → Environment Variables** and add these values from your local `firebase-applet-config.json` (or Firebase Console → Project Settings):
+   - `VITE_FIREBASE_API_KEY`
+   - `VITE_FIREBASE_AUTH_DOMAIN`
+   - `VITE_FIREBASE_PROJECT_ID`
+   - `VITE_FIREBASE_APP_ID`
+   - `VITE_FIREBASE_STORAGE_BUCKET`
+   - `VITE_FIREBASE_MESSAGING_SENDER_ID`
+   - `VITE_FIREBASE_DATABASE_ID` *(required if using a named Firestore database like `ai-studio-...`)*
+4. **Redeploy** the project in Vercel so Vite bakes the environment variables into the production bundle.
+5. In **Firebase Console → Authentication → Settings → Authorized domains**, add your deployed Vercel domain (e.g. `your-app.vercel.app`) so Google Sign-In works.
 
 ## Local Setup
 

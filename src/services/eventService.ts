@@ -23,7 +23,7 @@ import {
   type ScanResultType,
   type VerificationOutcome,
 } from '../types/event';
-import { db, handleFirestoreError, OperationType } from '../config/firebase';
+import { handleFirestoreError, OperationType, requireDb } from '../config/firebase';
 import { isSafeExternalUrl } from '../utils/security';
 
 function makeSafeId(prefix: string): string {
@@ -56,7 +56,7 @@ export function subscribeEvents(
 ): () => void {
   const path = 'events';
   const q = query(
-    collection(db, path),
+    collection(requireDb(), path),
     where('organizerUid', '==', organizerUid),
     orderBy('createdAt', 'desc'),
     limit(25)
@@ -83,7 +83,7 @@ export function subscribeAttendees(
 ): () => void {
   const path = `events/${eventId}/attendees`;
   const q = query(
-    collection(db, path),
+    collection(requireDb(), path),
     where('organizerUid', '==', organizerUid),
     limit(500)
   );
@@ -111,7 +111,7 @@ export function subscribeScanLogs(
 ): () => void {
   const path = `events/${eventId}/scanLogs`;
   const q = query(
-    collection(db, path),
+    collection(requireDb(), path),
     where('organizerUid', '==', organizerUid),
     orderBy('scannedAt', 'desc'),
     limit(50)
@@ -153,7 +153,7 @@ export async function createEvent(
   }
 
   try {
-    await setDoc(doc(db, 'events', eventId), {
+    await setDoc(doc(requireDb(), 'events', eventId), {
       title: input.title.trim().slice(0, FIELD_LIMITS.titleMax),
       venue: input.venue.trim().slice(0, FIELD_LIMITS.venueMax),
       eventDate: input.eventDate.trim().slice(0, FIELD_LIMITS.eventDateMax),
@@ -192,7 +192,7 @@ export async function updateEventMeta(
   }
 
   try {
-    await updateDoc(doc(db, 'events', eventId), {
+    await updateDoc(doc(requireDb(), 'events', eventId), {
       title: input.title.trim().slice(0, FIELD_LIMITS.titleMax),
       venue: input.venue.trim().slice(0, FIELD_LIMITS.venueMax),
       eventDate: input.eventDate.trim().slice(0, FIELD_LIMITS.eventDateMax),
@@ -212,7 +212,7 @@ export async function updateEventSheetLink(
 ): Promise<void> {
   const path = `events/${eventId}`;
   try {
-    await updateDoc(doc(db, 'events', eventId), {
+    await updateDoc(doc(requireDb(), 'events', eventId), {
       sheetId: sheetId.trim().slice(0, FIELD_LIMITS.emailMax),
       sheetUrl: normalizeOptionalUrl(sheetUrl),
       updatedAt: serverTimestamp(),
@@ -263,7 +263,7 @@ export async function addAttendee(
   const path = `events/${eventId}/attendees/${attendeeId}`;
   try {
     await setDoc(
-      doc(db, 'events', eventId, 'attendees', attendeeId),
+      doc(requireDb(), 'events', eventId, 'attendees', attendeeId),
       buildAttendeePayload(organizerUid, eventId, input)
     );
     return attendeeId;
@@ -301,10 +301,10 @@ export async function bulkImportAttendees(
   const chunkSize = 400;
   for (let i = 0; i < uniqueNew.length; i += chunkSize) {
     const chunk = uniqueNew.slice(i, i + chunkSize);
-    const batch = writeBatch(db);
+    const batch = writeBatch(requireDb());
     for (const item of chunk) {
       const attId = makeSafeId('att');
-      const ref = doc(db, 'events', eventId, 'attendees', attId);
+      const ref = doc(requireDb(), 'events', eventId, 'attendees', attId);
       batch.set(ref, buildAttendeePayload(organizerUid, eventId, item));
     }
     try {
@@ -333,7 +333,7 @@ export async function writeScanLog(
   const logId = makeSafeId('log');
   const path = `events/${eventId}/scanLogs/${logId}`;
   try {
-    await setDoc(doc(db, 'events', eventId, 'scanLogs', logId), {
+    await setDoc(doc(requireDb(), 'events', eventId, 'scanLogs', logId), {
       organizerUid,
       eventId,
       passCode: payload.passCode.slice(0, 128) || 'UNKNOWN',
@@ -430,7 +430,7 @@ export async function processGateVerification(params: {
 
   const path = `events/${eventId}/attendees/${matched.id}`;
   try {
-    await updateDoc(doc(db, 'events', eventId, 'attendees', matched.id), {
+    await updateDoc(doc(requireDb(), 'events', eventId, 'attendees', matched.id), {
       status: 'checked_in',
       checkedInAt: nowIso,
       checkedInGate: gateName.slice(0, FIELD_LIMITS.gateMax),
@@ -478,7 +478,7 @@ export async function markAttendeeSheetSynced(
 ): Promise<void> {
   const path = `events/${eventId}/attendees/${attendeeId}`;
   try {
-    await updateDoc(doc(db, 'events', eventId, 'attendees', attendeeId), {
+    await updateDoc(doc(requireDb(), 'events', eventId, 'attendees', attendeeId), {
       sheetSynced: synced,
       updatedAt: serverTimestamp(),
     });
@@ -490,7 +490,7 @@ export async function markAttendeeSheetSynced(
 export async function resetAttendeeCheckIn(eventId: string, attendeeId: string): Promise<void> {
   const path = `events/${eventId}/attendees/${attendeeId}`;
   try {
-    await updateDoc(doc(db, 'events', eventId, 'attendees', attendeeId), {
+    await updateDoc(doc(requireDb(), 'events', eventId, 'attendees', attendeeId), {
       status: 'registered',
       checkedInAt: '',
       checkedInGate: '',
@@ -506,7 +506,7 @@ export async function resetAttendeeCheckIn(eventId: string, attendeeId: string):
 export async function deleteAttendeeRecord(eventId: string, attendeeId: string): Promise<void> {
   const path = `events/${eventId}/attendees/${attendeeId}`;
   try {
-    await deleteDoc(doc(db, 'events', eventId, 'attendees', attendeeId));
+    await deleteDoc(doc(requireDb(), 'events', eventId, 'attendees', attendeeId));
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
   }
@@ -517,20 +517,20 @@ export async function deleteEventAndChildren(eventId: string, organizerUid: stri
   const logPath = `events/${eventId}/scanLogs`;
   try {
     const attSnap = await getDocs(
-      query(collection(db, attPath), where('organizerUid', '==', organizerUid), limit(500))
+      query(collection(requireDb(), attPath), where('organizerUid', '==', organizerUid), limit(500))
     );
     const logSnap = await getDocs(
-      query(collection(db, logPath), where('organizerUid', '==', organizerUid), limit(500))
+      query(collection(requireDb(), logPath), where('organizerUid', '==', organizerUid), limit(500))
     );
     const allRefs = [...attSnap.docs.map((d) => d.ref), ...logSnap.docs.map((d) => d.ref)];
     for (let i = 0; i < allRefs.length; i += 400) {
-      const batch = writeBatch(db);
+      const batch = writeBatch(requireDb());
       for (const ref of allRefs.slice(i, i + 400)) {
         batch.delete(ref);
       }
       await batch.commit();
     }
-    await deleteDoc(doc(db, 'events', eventId));
+    await deleteDoc(doc(requireDb(), 'events', eventId));
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, `events/${eventId}`);
   }

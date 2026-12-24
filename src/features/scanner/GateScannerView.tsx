@@ -622,7 +622,9 @@ export function GateScannerView({
                     'toDate' in log.scannedAt &&
                     typeof (log.scannedAt as { toDate: () => Date }).toDate === 'function'
                       ? (log.scannedAt as { toDate: () => Date }).toDate().toLocaleTimeString()
-                      : 'Just now';
+                      : typeof log.scannedAt === 'string' && !Number.isNaN(Date.parse(log.scannedAt))
+                        ? new Date(log.scannedAt).toLocaleTimeString()
+                        : 'Just now';
 
                   return (
                     <tr key={log.id} className="hover:bg-slate-50/70">

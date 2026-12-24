@@ -20,9 +20,12 @@ import {
   type VerificationOutcome,
 } from './types/event';
 import {
+  firebaseConfigError,
   getAccessToken,
   googleSignIn,
+  isFirebaseConfigured,
   logout,
+  missingFirebaseEnvVars,
   subscribeAuth,
 } from './config/firebase';
 import { SAMPLE_COLLEGE_ATTENDEES } from './constants/sampleData';
@@ -40,10 +43,24 @@ import {
   updateEventMeta,
   updateEventSheetLink,
 } from './services/eventService';
+import {
+  addLocalAttendee,
+  bulkImportLocalAttendees,
+  createLocalEvent,
+  deleteLocalAttendee,
+  loadLocalAttendees,
+  loadLocalEvents,
+  loadLocalScanLogs,
+  processLocalGateVerification,
+  resetLocalAttendeeCheckIn,
+  updateLocalEventMeta,
+  updateLocalEventSheetLink,
+} from './services/localStore';
 import { exportAttendeesToExcel } from './services/excelService';
 import { appendCheckInToSheet } from './services/sheetsService';
 import { AuthGate } from './components/auth/AuthGate';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
+import { SetupRequiredView } from './components/common/SetupRequiredView';
 import { EventModal } from './components/modals/EventModal';
 import { GateScannerView } from './features/scanner/GateScannerView';
 import { AttendeeRosterView } from './features/roster/AttendeeRosterView';
@@ -53,7 +70,9 @@ import { SheetsExcelSyncView } from './features/sync/SheetsExcelSyncView';
 type ActiveTab = 'scanner' | 'roster' | 'passes' | 'export';
 
 function CampusGateApp() {
-  const [authReady, setAuthReady] = useState(false);
+  const isLocalMode = !isFirebaseConfigured;
+
+  const [authReady, setAuthReady] = useState(isLocalMode);
   const [user, setUser] = useState<User | null>(null);
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [isSigningIn, setIsSigningIn] = useState(false);
@@ -73,17 +92,27 @@ function CampusGateApp() {
 
   const [eventModalOpen, setEventModalOpen] = useState(false);
   const [editingEvent, setEditingEvent] = useState<CollegeEvent | null>(null);
+  const [cloudGuideOpen, setCloudGuideOpen] = useState(false);
 
+  // Firebase Auth subscription (only when Firebase is configured)
   useEffect(() => {
+    if (isLocalMode) {
+      setAuthReady(true);
+      return;
+    }
     const unsubscribe = subscribeAuth((nextUser, token) => {
       setUser(nextUser);
       setAccessToken(token);
       setAuthReady(true);
     });
     return unsubscribe;
-  }, []);
+  }, [isLocalMode]);
 
   const handleSignIn = async () => {
+    if (isLocalMode) {
+      setCloudGuideOpen(true);
+      return;
+    }
     setIsSigningIn(true);
     setAuthError(null);
     try {
@@ -101,7 +130,18 @@ function CampusGateApp() {
     }
   };
 
+  // Load events from localStorage (zero-setup Vercel mode) or Firestore
   useEffect(() => {
+    if (isLocalMode) {
+      const localEvents = loadLocalEvents();
+      setEvents(localEvents);
+      setEventsLoaded(true);
+      setSelectedEventId((prev) => {
+        if (prev && localEvents.some((e) => e.id === prev)) return prev;
+        return localEvents[0]?.id || '';
+      });
+      return;
+    }
     if (!authReady || !user?.uid) {
       setEvents([]);
       setEventsLoaded(false);
@@ -116,7 +156,7 @@ function CampusGateApp() {
       });
     });
     return unsub;
-  }, [authReady, user?.uid]);
+  }, [authReady, isLocalMode, user?.uid]);
 
   const currentEvent = events.find((e) => e.id === selectedEventId) || null;
 
@@ -126,8 +166,19 @@ function CampusGateApp() {
     }
   }, [currentEvent]);
 
+  // Load attendees and scan logs from localStorage or Firestore
   useEffect(() => {
-    if (!authReady || !user?.uid || !selectedEventId) {
+    if (!selectedEventId) {
+      setAttendees([]);
+      setScanLogs([]);
+      return;
+    }
+    if (isLocalMode) {
+      setAttendees(loadLocalAttendees(selectedEventId));
+      setScanLogs(loadLocalScanLogs(selectedEventId));
+      return;
+    }
+    if (!authReady || !user?.uid) {
       setAttendees([]);
       setScanLogs([]);
       return;
@@ -138,7 +189,7 @@ function CampusGateApp() {
       unsubAtt();
       unsubLogs();
     };
-  }, [authReady, user?.uid, selectedEventId]);
+  }, [authReady, isLocalMode, user?.uid, selectedEventId]);
 
   const handleCreateOrEditEvent = async (data: {
     title: string;
@@ -147,6 +198,16 @@ function CampusGateApp() {
     gates: string[];
     googleFormUrl: string;
   }) => {
+    if (isLocalMode) {
+      if (editingEvent) {
+        setEvents(updateLocalEventMeta(editingEvent.id, data));
+      } else {
+        const created = createLocalEvent(data);
+        setEvents(loadLocalEvents());
+        setSelectedEventId(created.id);
+      }
+      return;
+    }
     if (!user) return;
     if (editingEvent) {
       await updateEventMeta(editingEvent.id, data);
@@ -158,11 +219,33 @@ function CampusGateApp() {
 
   const handleVerifyCode = useCallback(
     async (rawCode: string): Promise<VerificationOutcome> => {
-      if (!user || !currentEvent) {
+      if (!currentEvent) {
         return {
           result: 'invalid',
           passCode: rawCode,
           message: 'No active event selected.',
+          gateName: activeGate,
+          timestamp: new Date().toISOString(),
+        };
+      }
+
+      if (isLocalMode) {
+        const res = processLocalGateVerification({
+          eventId: currentEvent.id,
+          rawInput: rawCode,
+          gateName: activeGate,
+        });
+        setAttendees(res.attendees);
+        setScanLogs(res.scanLogs);
+        setLastOutcome(res.outcome);
+        return res.outcome;
+      }
+
+      if (!user) {
+        return {
+          result: 'invalid',
+          passCode: rawCode,
+          message: 'Sign in required to verify passes.',
           gateName: activeGate,
           timestamp: new Date().toISOString(),
         };
@@ -209,15 +292,35 @@ function CampusGateApp() {
       setLastOutcome(outcome);
       return outcome;
     },
-    [accessToken, activeGate, attendees, autoSyncSheets, currentEvent, user]
+    [accessToken, activeGate, attendees, autoSyncSheets, currentEvent, isLocalMode, user]
   );
 
   const handleSeedSampleRoster = async () => {
-    if (!user || !currentEvent) return;
+    if (!currentEvent) return;
+    if (isLocalMode) {
+      const res = bulkImportLocalAttendees(currentEvent.id, SAMPLE_COLLEGE_ATTENDEES);
+      setAttendees(res.attendees);
+      return;
+    }
+    if (!user) return;
     await bulkImportAttendees(user.uid, currentEvent.id, SAMPLE_COLLEGE_ATTENDEES, attendees);
   };
 
   const handleSeedDefaultEvent = async () => {
+    if (isLocalMode) {
+      const created = createLocalEvent({
+        title: 'Annual Tech Symposium 2026',
+        venue: 'Central Auditorium',
+        eventDate: new Date().toISOString().slice(0, 10),
+        gates: ['Main Gate A', 'Auditorium North', 'VIP Desk'],
+      });
+      const res = bulkImportLocalAttendees(created.id, SAMPLE_COLLEGE_ATTENDEES);
+      setEvents(loadLocalEvents());
+      setSelectedEventId(created.id);
+      setAttendees(res.attendees);
+      setScanLogs([]);
+      return;
+    }
     if (!user) return;
     const newEventId = await createEvent(user.uid, user.email || '', {
       title: 'Annual Tech Symposium 2026',
@@ -237,7 +340,7 @@ function CampusGateApp() {
     );
   }
 
-  if (!user) {
+  if (!isLocalMode && !user) {
     return (
       <AuthGate
         onSignIn={() => void handleSignIn()}
@@ -361,20 +464,39 @@ function CampusGateApp() {
         </nav>
 
         <div className="p-4 border-t border-slate-200 space-y-3">
-          <div className="min-w-0">
-            <p className="text-xs font-medium text-slate-900 truncate">
-              {user.displayName || 'Event Organizer'}
-            </p>
-            <p className="text-[11px] text-slate-500 truncate">{user.email}</p>
-          </div>
-          <button
-            type="button"
-            onClick={() => void logout()}
-            className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-slate-50 border border-slate-200 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
-          >
-            <LogOut className="w-3.5 h-3.5" />
-            Sign Out
-          </button>
+          {isLocalMode ? (
+            <>
+              <div className="min-w-0">
+                <p className="text-xs font-medium text-slate-900 truncate">Local Device Mode</p>
+                <p className="text-[11px] text-slate-500 truncate">Saved in this browser</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCloudGuideOpen(true)}
+                className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium text-blue-700 bg-blue-50 border border-blue-200 rounded-lg hover:bg-blue-100 transition-colors cursor-pointer"
+              >
+                <Settings className="w-3.5 h-3.5" />
+                Enable Cloud Sync
+              </button>
+            </>
+          ) : (
+            <>
+              <div className="min-w-0">
+                <p className="text-xs font-medium text-slate-900 truncate">
+                  {user?.displayName || 'Event Organizer'}
+                </p>
+                <p className="text-[11px] text-slate-500 truncate">{user?.email}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => void logout()}
+                className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-slate-50 border border-slate-200 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                Sign Out
+              </button>
+            </>
+          )}
         </div>
       </aside>
 
@@ -411,6 +533,21 @@ function CampusGateApp() {
             )}
           </div>
         </header>
+
+        {isLocalMode && (
+          <div className="bg-amber-50 border-b border-amber-200 px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs text-amber-900 print:hidden">
+            <span>
+              Running in Local Device Mode — QR scanning, pass generation, and Excel exports work right away. Data is stored in this browser until Firebase env vars are added in Vercel.
+            </span>
+            <button
+              type="button"
+              onClick={() => setCloudGuideOpen(true)}
+              className="font-semibold underline whitespace-nowrap cursor-pointer"
+            >
+              Cloud Sync Guide
+            </button>
+          </div>
+        )}
 
         <main className="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto">
           {!eventsLoaded ? (
@@ -461,7 +598,7 @@ function CampusGateApp() {
                   onVerifyCode={handleVerifyCode}
                   onSeedSampleRoster={handleSeedSampleRoster}
                   hasSheetConnected={Boolean(currentEvent.sheetId)}
-                  autoSyncSheets={autoSyncSheets}
+                  autoSyncSheets={!isLocalMode && autoSyncSheets}
                 />
               )}
 
@@ -470,18 +607,39 @@ function CampusGateApp() {
                   event={currentEvent}
                   attendees={attendees}
                   onAddAttendee={async (input: AttendeeInput) => {
-                    await addAttendee(user.uid, currentEvent.id, input);
+                    if (isLocalMode) {
+                      setAttendees(addLocalAttendee(currentEvent.id, input));
+                      return;
+                    }
+                    if (user) await addAttendee(user.uid, currentEvent.id, input);
                   }}
-                  onBulkImport={(inputs) =>
-                    bulkImportAttendees(user.uid, currentEvent.id, inputs, attendees)
-                  }
+                  onBulkImport={async (inputs) => {
+                    if (isLocalMode) {
+                      const res = bulkImportLocalAttendees(currentEvent.id, inputs);
+                      setAttendees(res.attendees);
+                      return {
+                        imported: res.imported,
+                        skippedDuplicates: res.skippedDuplicates,
+                      };
+                    }
+                    if (!user) return { imported: 0, skippedDuplicates: 0 };
+                    return bulkImportAttendees(user.uid, currentEvent.id, inputs, attendees);
+                  }}
                   onCheckIn={async (att) => {
                     await handleVerifyCode(att.passCode);
                   }}
                   onResetCheckIn={async (att) => {
+                    if (isLocalMode) {
+                      setAttendees(resetLocalAttendeeCheckIn(currentEvent.id, att.id));
+                      return;
+                    }
                     await resetAttendeeCheckIn(currentEvent.id, att.id);
                   }}
                   onDeleteAttendee={async (att) => {
+                    if (isLocalMode) {
+                      setAttendees(deleteLocalAttendee(currentEvent.id, att.id));
+                      return;
+                    }
                     await deleteAttendeeRecord(currentEvent.id, att.id);
                   }}
                   onSeedSampleRoster={handleSeedSampleRoster}
@@ -505,14 +663,29 @@ function CampusGateApp() {
                   attendees={attendees}
                   accessToken={accessToken}
                   autoSyncSheets={autoSyncSheets}
+                  isLocalMode={isLocalMode}
+                  onOpenCloudSetup={() => setCloudGuideOpen(true)}
                   onToggleAutoSync={setAutoSyncSheets}
                   onReconnectGoogle={handleSignIn}
                   onSaveSheetLink={async (sheetId, sheetUrl) => {
+                    if (isLocalMode) {
+                      setEvents(updateLocalEventSheetLink(currentEvent.id, sheetId, sheetUrl));
+                      return;
+                    }
                     await updateEventSheetLink(currentEvent.id, sheetId, sheetUrl);
                   }}
-                  onBulkImport={(inputs) =>
-                    bulkImportAttendees(user.uid, currentEvent.id, inputs, attendees)
-                  }
+                  onBulkImport={async (inputs) => {
+                    if (isLocalMode) {
+                      const res = bulkImportLocalAttendees(currentEvent.id, inputs);
+                      setAttendees(res.attendees);
+                      return {
+                        imported: res.imported,
+                        skippedDuplicates: res.skippedDuplicates,
+                      };
+                    }
+                    if (!user) return { imported: 0, skippedDuplicates: 0 };
+                    return bulkImportAttendees(user.uid, currentEvent.id, inputs, attendees);
+                  }}
                 />
               )}
             </>
@@ -527,6 +700,14 @@ function CampusGateApp() {
         onClose={() => setEventModalOpen(false)}
         onSave={handleCreateOrEditEvent}
       />
+
+      {cloudGuideOpen && (
+        <SetupRequiredView
+          errorMessage={firebaseConfigError}
+          missingVars={missingFirebaseEnvVars}
+          onClose={() => setCloudGuideOpen(false)}
+        />
+      )}
     </div>
   );
 }
