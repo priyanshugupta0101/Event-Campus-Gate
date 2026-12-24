@@ -1,296 +1,147 @@
 {
   "entities": {
-    "Event": {
-      "title": "Event",
-      "description": "A college event with gate check-in configuration and optional Google Sheets integration.",
+    "Registration": {
+      "title": "Registration",
+      "description": "Event registrant profile, pass details, QR stamp payload, email status, and check-in state.",
       "type": "object",
       "properties": {
-        "title": {
-          "type": "string",
-          "minLength": 2,
-          "maxLength": 120,
-          "description": "Event display name"
-        },
-        "venue": {
-          "type": "string",
-          "minLength": 2,
-          "maxLength": 120,
-          "description": "Campus venue or auditorium name"
-        },
-        "eventDate": {
-          "type": "string",
-          "minLength": 4,
-          "maxLength": 40,
-          "description": "Event date string"
-        },
-        "organizerUid": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$",
-          "description": "UID of the event organizer"
-        },
-        "organizerEmail": {
-          "type": "string",
-          "maxLength": 160,
-          "description": "Email of the event organizer"
-        },
-        "sheetId": {
-          "type": "string",
-          "maxLength": 160,
-          "description": "Connected Google Spreadsheet ID"
-        },
-        "sheetUrl": {
-          "type": "string",
-          "maxLength": 400,
-          "description": "Connected Google Spreadsheet URL"
-        },
-        "googleFormUrl": {
-          "type": "string",
-          "maxLength": 400,
-          "description": "Optional linked Google Form URL"
-        },
-        "gates": {
-          "type": "array",
-          "description": "Active check-in gate names (max 15 items)"
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time",
-          "description": "Server timestamp of creation"
-        },
-        "updatedAt": {
-          "type": "string",
-          "format": "date-time",
-          "description": "Server timestamp of last update"
-        }
+        "passId": { "type": "string", "minLength": 3, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "email": { "type": "string", "maxLength": 160 },
+        "purpose": { "type": "string", "maxLength": 120 },
+        "passType": { "type": "string", "maxLength": 60 },
+        "organization": { "type": "string", "maxLength": 120 },
+        "source": { "type": "string", "enum": ["manual", "import", "qr_scan"] },
+        "qrPayload": { "type": "string", "maxLength": 1000 },
+        "qrGeneratedAt": { "type": "string", "maxLength": 60 },
+        "emailSentAt": { "type": "string", "maxLength": 60 },
+        "emailStatus": { "type": "string", "enum": ["pending", "sent", "failed"] },
+        "checkedIn": { "type": "boolean" },
+        "checkedInAt": { "type": "string", "maxLength": 60 },
+        "checkedInByMemberId": { "type": "string", "maxLength": 128 },
+        "checkedInByName": { "type": "string", "maxLength": 120 },
+        "checkedInByDomain": { "type": "string", "maxLength": 60 },
+        "sheetSynced": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": [
-        "title",
-        "venue",
-        "eventDate",
-        "organizerUid",
-        "organizerEmail",
-        "sheetId",
-        "sheetUrl",
-        "googleFormUrl",
-        "gates",
-        "createdAt",
-        "updatedAt"
+        "passId", "name", "phone", "email", "purpose", "passType",
+        "organization", "source", "qrPayload", "qrGeneratedAt",
+        "emailSentAt", "emailStatus", "checkedIn", "checkedInAt",
+        "checkedInByMemberId", "checkedInByName", "checkedInByDomain",
+        "sheetSynced", "createdAt", "updatedAt"
       ]
     },
-    "Attendee": {
-      "title": "Attendee",
-      "description": "A registered college event participant with a unique QR pass code and gate check-in state.",
+    "TeamMember": {
+      "title": "TeamMember",
+      "description": "Registration desk team member assigned a domain and a unique 4-digit numeric PIN.",
       "type": "object",
       "properties": {
-        "organizerUid": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "domain": {
           "type": "string",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$",
-          "description": "UID of the parent event organizer"
+          "enum": ["Web Dev", "Creative", "SMM", "Technical", "Operations", "Logistics"]
         },
-        "eventId": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$",
-          "description": "Parent event document ID"
-        },
-        "passCode": {
-          "type": "string",
-          "minLength": 4,
-          "maxLength": 64,
-          "pattern": "^[a-zA-Z0-9_\\-]+$",
-          "description": "Unique QR pass identifier"
-        },
-        "fullName": {
-          "type": "string",
-          "minLength": 2,
-          "maxLength": 120,
-          "description": "Student or attendee full name"
-        },
-        "rollNumber": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 40,
-          "description": "College roll number or student ID"
-        },
-        "email": {
-          "type": "string",
-          "maxLength": 160,
-          "description": "Attendee email address"
-        },
-        "phone": {
-          "type": "string",
-          "maxLength": 30,
-          "description": "Attendee phone number"
-        },
-        "department": {
-          "type": "string",
-          "maxLength": 80,
-          "description": "Academic department or branch"
-        },
-        "year": {
-          "type": "string",
-          "maxLength": 30,
-          "description": "Year of study or cohort"
-        },
-        "ticketType": {
-          "type": "string",
-          "enum": ["Participant", "Volunteer", "Speaker", "VIP"],
-          "description": "Pass category"
-        },
+        "pinCode": { "type": "string", "minLength": 4, "maxLength": 4, "pattern": "^[0-9]{4}$" },
+        "isActive": { "type": "boolean" },
+        "checkInCount": { "type": "number" },
+        "lastCheckInAt": { "type": "string", "maxLength": 60 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "name", "domain", "pinCode", "isActive",
+        "checkInCount", "lastCheckInAt", "createdAt", "updatedAt"
+      ]
+    },
+    "CheckInRecord": {
+      "title": "CheckInRecord",
+      "description": "Immutable audit record created whenever a desk member scans a QR pass.",
+      "type": "object",
+      "properties": {
+        "registrationId": { "type": "string", "maxLength": 128 },
+        "passId": { "type": "string", "maxLength": 128 },
+        "attendeeName": { "type": "string", "maxLength": 120 },
+        "attendeeEmail": { "type": "string", "maxLength": 160 },
+        "attendeePhone": { "type": "string", "maxLength": 40 },
+        "purpose": { "type": "string", "maxLength": 120 },
+        "passType": { "type": "string", "maxLength": 60 },
+        "memberId": { "type": "string", "maxLength": 128 },
+        "memberName": { "type": "string", "maxLength": 100 },
+        "memberDomain": { "type": "string", "maxLength": 60 },
         "status": {
           "type": "string",
-          "enum": ["registered", "checked_in"],
-          "description": "Current gate attendance status"
+          "enum": ["checked_in", "already_checked_in", "new_from_qr", "invalid"]
         },
-        "checkedInAt": {
-          "type": "string",
-          "maxLength": 60,
-          "description": "ISO timestamp when checked in, or empty string"
-        },
-        "checkedInGate": {
-          "type": "string",
-          "maxLength": 80,
-          "description": "Gate name where check-in occurred"
-        },
-        "checkedInBy": {
-          "type": "string",
-          "maxLength": 160,
-          "description": "Email of the gate operator who verified the pass"
-        },
-        "sheetSynced": {
-          "type": "boolean",
-          "description": "Whether the check-in has been synced to Google Sheets"
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time",
-          "description": "Server timestamp of registration"
-        },
-        "updatedAt": {
-          "type": "string",
-          "format": "date-time",
-          "description": "Server timestamp of last modification"
-        }
+        "sheetSynced": { "type": "boolean" },
+        "scannedAt": { "type": "string", "format": "date-time" }
       },
       "required": [
-        "organizerUid",
-        "eventId",
-        "passCode",
-        "fullName",
-        "rollNumber",
-        "email",
-        "phone",
-        "department",
-        "year",
-        "ticketType",
-        "status",
-        "checkedInAt",
-        "checkedInGate",
-        "checkedInBy",
-        "sheetSynced",
-        "createdAt",
-        "updatedAt"
+        "registrationId", "passId", "attendeeName", "attendeeEmail",
+        "attendeePhone", "purpose", "passType", "memberId",
+        "memberName", "memberDomain", "status", "sheetSynced", "scannedAt"
       ]
     },
-    "ScanLog": {
-      "title": "ScanLog",
-      "description": "Immutable audit record of each QR scan attempt at an event gate.",
+    "EventSettings": {
+      "title": "EventSettings",
+      "description": "Central event configuration including sheet/drive links, stamp QR branding, and webhook URL.",
       "type": "object",
       "properties": {
-        "organizerUid": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$",
-          "description": "UID of the parent event organizer"
-        },
-        "eventId": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$",
-          "description": "Parent event document ID"
-        },
-        "passCode": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128,
-          "description": "Scanned QR string"
-        },
-        "attendeeId": {
-          "type": "string",
-          "maxLength": 128,
-          "description": "Matched attendee ID or empty string"
-        },
-        "attendeeName": {
-          "type": "string",
-          "maxLength": 120,
-          "description": "Matched attendee name or Unknown"
-        },
-        "rollNumber": {
-          "type": "string",
-          "maxLength": 40,
-          "description": "Matched roll number or empty string"
-        },
-        "result": {
-          "type": "string",
-          "enum": ["checked_in", "already_checked_in", "invalid"],
-          "description": "Outcome of the gate scan"
-        },
-        "gateName": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 80,
-          "description": "Gate where scan occurred"
-        },
-        "scannerEmail": {
-          "type": "string",
-          "maxLength": 160,
-          "description": "Operator email"
-        },
-        "scannedAt": {
-          "type": "string",
-          "format": "date-time",
-          "description": "Server timestamp of scan"
-        }
+        "eventName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "eventDate": { "type": "string", "maxLength": 40 },
+        "venue": { "type": "string", "maxLength": 120 },
+        "sheetLink": { "type": "string", "maxLength": 500 },
+        "driveLink": { "type": "string", "maxLength": 500 },
+        "webhookUrl": { "type": "string", "maxLength": 500 },
+        "excelFileName": { "type": "string", "maxLength": 120 },
+        "logoDataUrl": { "type": "string", "maxLength": 250000 },
+        "stampTagline": { "type": "string", "maxLength": 60 },
+        "stampSticker": { "type": "string", "maxLength": 40 },
+        "stampTheme": { "type": "string", "maxLength": 40 },
+        "emailSubject": { "type": "string", "maxLength": 180 },
+        "emailMessage": { "type": "string", "maxLength": 2000 },
+        "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": [
-        "organizerUid",
-        "eventId",
-        "passCode",
-        "attendeeId",
-        "attendeeName",
-        "rollNumber",
-        "result",
-        "gateName",
-        "scannerEmail",
-        "scannedAt"
+        "eventName", "eventDate", "venue", "sheetLink", "driveLink",
+        "webhookUrl", "excelFileName", "logoDataUrl", "stampTagline",
+        "stampSticker", "stampTheme", "emailSubject", "emailMessage", "updatedAt"
       ]
+    },
+    "SecuritySettings": {
+      "title": "SecuritySettings",
+      "description": "Salted SHA-256 hash of the Super Admin 4-digit login PIN.",
+      "type": "object",
+      "properties": {
+        "superAdminPinHash": { "type": "string", "minLength": 64, "maxLength": 64 },
+        "superAdminSalt": { "type": "string", "minLength": 16, "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["superAdminPinHash", "superAdminSalt", "updatedAt"]
     }
   },
   "firestore": {
-    "/events/{eventId}": {
-      "schema": {
-        "$ref": "#/entities/Event"
-      },
-      "description": "College event documents owned by verified organizers."
+    "/registrations/{registrationId}": {
+      "schema": { "$ref": "#/entities/Registration" },
+      "description": "Registered event attendees with pass details, QR stamp data, email status, and check-in record."
     },
-    "/events/{eventId}/attendees/{attendeeId}": {
-      "schema": {
-        "$ref": "#/entities/Attendee"
-      },
-      "description": "Registered attendees and check-in status for a specific event."
+    "/members/{memberId}": {
+      "schema": { "$ref": "#/entities/TeamMember" },
+      "description": "Registration desk team members with technical domain and unique 4-digit login PIN."
     },
-    "/events/{eventId}/scanLogs/{logId}": {
-      "schema": {
-        "$ref": "#/entities/ScanLog"
-      },
-      "description": "Gate QR scan audit trail for a specific event."
+    "/check_ins/{checkInId}": {
+      "schema": { "$ref": "#/entities/CheckInRecord" },
+      "description": "Immutable chronological log of every QR scan performed at the registration desk."
+    },
+    "/settings/event": {
+      "schema": { "$ref": "#/entities/EventSettings" },
+      "description": "Event details, Google Sheet/Drive links, webhook URL, logo, and stamp QR styling defaults."
+    },
+    "/settings/security": {
+      "schema": { "$ref": "#/entities/SecuritySettings" },
+      "description": "Salted SHA-256 hash for the shared CTO/DTO Super Admin 4-digit PIN."
     }
   }
 }

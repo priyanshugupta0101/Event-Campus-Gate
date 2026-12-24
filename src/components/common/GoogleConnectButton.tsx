@@ -1,30 +1,24 @@
-interface GoogleSignInButtonProps {
-  onClick: () => void;
-  disabled?: boolean;
+interface GoogleConnectButtonProps {
   label?: string;
+  loading?: boolean;
+  onClick: () => void;
 }
 
-export function GoogleSignInButton({
+export function GoogleConnectButton({
+  label = 'Connect Google Account',
+  loading = false,
   onClick,
-  disabled = false,
-  label = 'Sign in with Google',
-}: GoogleSignInButtonProps) {
+}: GoogleConnectButtonProps) {
   return (
     <button
       type="button"
       onClick={onClick}
-      disabled={disabled}
+      disabled={loading}
       className="gsi-material-button"
     >
-      <div className="gsi-material-button-state" />
       <div className="gsi-material-button-content-wrapper">
-        <div className="gsi-material-button-icon">
-          <svg
-            version="1.1"
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 48 48"
-            style={{ display: 'block' }}
-          >
+        <div className="gsi-material-button-icon" aria-hidden="true">
+          <svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" style={{ display: 'block' }}>
             <path
               fill="#EA4335"
               d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"
@@ -44,7 +38,7 @@ export function GoogleSignInButton({
             <path fill="none" d="M0 0h48v48H0z" />
           </svg>
         </div>
-        <span className="gsi-material-button-contents">{label}</span>
+        <span className="whitespace-nowrap">{loading ? 'Connecting...' : label}</span>
       </div>
     </button>
   );

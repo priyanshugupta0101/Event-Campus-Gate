@@ -15,15 +15,14 @@ interface LocalFirebaseConfig extends FirebaseOptions {
 
 export const REQUIRED_FIREBASE_ENV_VARS = [
   'VITE_FIREBASE_API_KEY',
-  'VITE_FIREBASE_AUTH_DOMAIN',
   'VITE_FIREBASE_PROJECT_ID',
   'VITE_FIREBASE_APP_ID',
 ] as const;
 
-export const OPTIONAL_FIREBASE_ENV_VARS = [
-  'VITE_FIREBASE_STORAGE_BUCKET',
-  'VITE_FIREBASE_MESSAGING_SENDER_ID',
-  'VITE_FIREBASE_DATABASE_ID',
+export const WORKSPACE_SCOPES = [
+  'https://www.googleapis.com/auth/gmail.send',
+  'https://www.googleapis.com/auth/spreadsheets',
+  'https://www.googleapis.com/auth/drive.file',
 ] as const;
 
 function readEnv(key: string): string | undefined {
@@ -36,7 +35,6 @@ function readEnv(key: string): string | undefined {
 function loadFirebaseConfig(): {
   options: FirebaseOptions | null;
   databaseId?: string;
-  missingVars: string[];
   error: string | null;
 } {
   const apiKey = readEnv('VITE_FIREBASE_API_KEY');
@@ -46,12 +44,6 @@ function loadFirebaseConfig(): {
   const messagingSenderId = readEnv('VITE_FIREBASE_MESSAGING_SENDER_ID');
   const appId = readEnv('VITE_FIREBASE_APP_ID');
   const databaseId = readEnv('VITE_FIREBASE_DATABASE_ID');
-
-  const missingEnvVars: string[] = [];
-  if (!apiKey) missingEnvVars.push('VITE_FIREBASE_API_KEY');
-  if (!authDomain) missingEnvVars.push('VITE_FIREBASE_AUTH_DOMAIN');
-  if (!projectId) missingEnvVars.push('VITE_FIREBASE_PROJECT_ID');
-  if (!appId) missingEnvVars.push('VITE_FIREBASE_APP_ID');
 
   if (apiKey && projectId) {
     return {
@@ -64,7 +56,6 @@ function loadFirebaseConfig(): {
         appId,
       },
       databaseId,
-      missingVars: [],
       error: null,
     };
   }
@@ -87,7 +78,6 @@ function loadFirebaseConfig(): {
         appId: localConfig.appId,
       },
       databaseId: localConfig.firestoreDatabaseId || undefined,
-      missingVars: [],
       error: null,
     };
   }
@@ -95,9 +85,7 @@ function loadFirebaseConfig(): {
   return {
     options: null,
     databaseId: undefined,
-    missingVars: missingEnvVars,
-    error:
-      'Firebase configuration is missing. Add the required VITE_FIREBASE_* environment variables in Vercel (or create a local .env.local / firebase-applet-config.json file).',
+    error: 'Firebase config not provided; running in local browser storage mode.',
   };
 }
 
@@ -106,7 +94,6 @@ const configResult = loadFirebaseConfig();
 let app: FirebaseApp | null = null;
 let firestoreInstance: Firestore | null = null;
 let authInstance: Auth | null = null;
-let initError: string | null = configResult.error;
 
 if (configResult.options) {
   try {
@@ -115,109 +102,104 @@ if (configResult.options) {
       ? getFirestore(app, configResult.databaseId)
       : getFirestore(app);
     authInstance = getAuth(app);
-  } catch (error) {
+  } catch (err) {
+    console.error('Firebase initialization failed:', err);
     app = null;
     firestoreInstance = null;
     authInstance = null;
-    initError =
-      error instanceof Error
-        ? `Failed to initialize Firebase: ${error.message}`
-        : 'Failed to initialize Firebase configuration.';
   }
 }
 
 export const db: Firestore | null = firestoreInstance;
 export const auth: Auth | null = authInstance;
-export const isFirebaseConfigured = Boolean(app && firestoreInstance && authInstance);
-export const firebaseConfigError: string | null = initError;
-export const missingFirebaseEnvVars: string[] = configResult.missingVars;
+export const isFirebaseConfigured = Boolean(app && firestoreInstance);
+export const firebaseConfigError: string | null = configResult.error;
 
 export function requireDb(): Firestore {
   if (!firestoreInstance) {
-    throw new Error(initError || 'Firebase Firestore is not configured.');
+    throw new Error(configResult.error || 'Firebase Firestore is not configured.');
   }
   return firestoreInstance;
 }
 
-export const WORKSPACE_SCOPES = [
-  'https://www.googleapis.com/auth/spreadsheets',
-  'https://www.googleapis.com/auth/drive.file',
-] as const;
+// Keep Google Workspace access token strictly in JS memory (never localStorage/sessionStorage).
+let cachedWorkspaceToken: string | null = null;
+let isConnectingWorkspace = false;
 
-const provider = new GoogleAuthProvider();
+const workspaceProvider = new GoogleAuthProvider();
 for (const scope of WORKSPACE_SCOPES) {
-  provider.addScope(scope);
+  workspaceProvider.addScope(scope);
 }
-provider.setCustomParameters({ prompt: 'select_account' });
+workspaceProvider.setCustomParameters({ prompt: 'select_account' });
 
-let isSigningIn = false;
-// Keep OAuth access tokens strictly in memory — never persist in localStorage or sessionStorage.
-let cachedAccessToken: string | null = null;
+export function subscribeWorkspaceAuth(
+  onUpdate: (user: User | null, accessToken: string | null) => void
+): () => void {
+  if (!authInstance) {
+    onUpdate(null, null);
+    return () => {};
+  }
+  return onAuthStateChanged(authInstance, (user) => {
+    if (!user) {
+      cachedWorkspaceToken = null;
+      onUpdate(null, null);
+      return;
+    }
+    if (!isConnectingWorkspace) {
+      onUpdate(user, cachedWorkspaceToken);
+    }
+  });
+}
 
-export async function testConnection(): Promise<void> {
-  if (!firestoreInstance) return;
+export async function connectGoogleWorkspace(): Promise<{ user: User; accessToken: string }> {
+  if (!authInstance) {
+    throw new Error('Firebase configuration is needed before connecting Gmail and Google Sheets.');
+  }
+  try {
+    isConnectingWorkspace = true;
+    const result = await signInWithPopup(authInstance, workspaceProvider);
+    const credential = GoogleAuthProvider.credentialFromResult(result);
+    if (!credential?.accessToken) {
+      throw new Error('Could not obtain permission to access Gmail and Google Sheets. Please try again.');
+    }
+    cachedWorkspaceToken = credential.accessToken;
+    return { user: result.user, accessToken: credential.accessToken };
+  } finally {
+    isConnectingWorkspace = false;
+  }
+}
+
+export function clearWorkspaceToken(): void {
+  cachedWorkspaceToken = null;
+}
+
+export function getWorkspaceAccessToken(): string | null {
+  return cachedWorkspaceToken;
+}
+
+export async function disconnectGoogleWorkspace(): Promise<void> {
+  cachedWorkspaceToken = null;
+  if (authInstance) {
+    await authInstance.signOut();
+  }
+}
+
+export async function testConnection(): Promise<boolean> {
+  if (!firestoreInstance) return false;
   try {
     await getDocFromServer(doc(firestoreInstance, 'test', 'connection'));
+    return true;
   } catch (error) {
     if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.error('Please check your Firebase configuration: the client is offline.');
+      console.error('Firebase appears offline. Check configuration.');
+      return false;
     }
+    return true;
   }
 }
 
 if (firestoreInstance) {
   void testConnection();
-}
-
-export function subscribeAuth(
-  onUserChange: (user: User | null, accessToken: string | null) => void
-): () => void {
-  if (!authInstance) {
-    onUserChange(null, null);
-    return () => {};
-  }
-  return onAuthStateChanged(authInstance, (user) => {
-    if (!user) {
-      cachedAccessToken = null;
-      onUserChange(null, null);
-      return;
-    }
-    if (!isSigningIn) {
-      onUserChange(user, cachedAccessToken);
-    }
-  });
-}
-
-export async function googleSignIn(): Promise<{ user: User; accessToken: string | null }> {
-  if (!authInstance) {
-    throw new Error(initError || 'Firebase Auth is not configured.');
-  }
-  try {
-    isSigningIn = true;
-    const result = await signInWithPopup(authInstance, provider);
-    const credential = GoogleAuthProvider.credentialFromResult(result);
-    if (credential?.accessToken) {
-      cachedAccessToken = credential.accessToken;
-    }
-    return { user: result.user, accessToken: cachedAccessToken };
-  } finally {
-    isSigningIn = false;
-  }
-}
-
-export function getAccessToken(): string | null {
-  return cachedAccessToken;
-}
-
-export function clearAccessToken(): void {
-  cachedAccessToken = null;
-}
-
-export async function logout(): Promise<void> {
-  cachedAccessToken = null;
-  if (authInstance) {
-    await authInstance.signOut();
-  }
 }
 
 export enum OperationType {
@@ -233,17 +215,6 @@ export interface FirestoreErrorInfo {
   error: string;
   operationType: OperationType;
   path: string | null;
-  authInfo: {
-    userId?: string | null;
-    email?: string | null;
-    emailVerified?: boolean | null;
-    isAnonymous?: boolean | null;
-    tenantId?: string | null;
-    providerInfo?: {
-      providerId?: string | null;
-      email?: string | null;
-    }[];
-  };
 }
 
 export function handleFirestoreError(
@@ -251,21 +222,8 @@ export function handleFirestoreError(
   operationType: OperationType,
   path: string | null
 ): never {
-  const currentUser = authInstance?.currentUser;
   const errInfo: FirestoreErrorInfo = {
     error: error instanceof Error ? error.message : String(error),
-    authInfo: {
-      userId: currentUser?.uid,
-      email: currentUser?.email,
-      emailVerified: currentUser?.emailVerified,
-      isAnonymous: currentUser?.isAnonymous,
-      tenantId: currentUser?.tenantId,
-      providerInfo:
-        currentUser?.providerData?.map((p) => ({
-          providerId: p.providerId,
-          email: p.email,
-        })) || [],
-    },
     operationType,
     path,
   };

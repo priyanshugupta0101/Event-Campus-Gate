@@ -20,193 +20,215 @@ service cloud.firestore {
       return resource.data;
     }
 
-    function isSignedIn() {
-      return request.auth != null;
-    }
-
-    function isVerifiedUser() {
-      return isSignedIn() && request.auth.token.email_verified == true;
-    }
-
-    function isValidGateArray(gates) {
-      return gates is list
-        && gates.size() >= 1
-        && gates.size() <= 15
-        && gates[0] is string
-        && gates[0].size() >= 1
-        && gates[0].size() <= 60;
-    }
-
-    // --- Validation Blueprints ---
-    function isValidEvent(data) {
+    function isValidRegistration(data) {
       return data.keys().hasAll([
-          'title', 'venue', 'eventDate', 'organizerUid', 'organizerEmail',
-          'sheetId', 'sheetUrl', 'googleFormUrl', 'gates', 'createdAt', 'updatedAt'
+          'passId', 'name', 'phone', 'email', 'purpose', 'passType',
+          'organization', 'source', 'qrPayload', 'qrGeneratedAt',
+          'emailSentAt', 'emailStatus', 'checkedIn', 'checkedInAt',
+          'checkedInByMemberId', 'checkedInByName', 'checkedInByDomain',
+          'sheetSynced', 'createdAt', 'updatedAt'
         ])
         && data.keys().hasOnly([
-          'title', 'venue', 'eventDate', 'organizerUid', 'organizerEmail',
-          'sheetId', 'sheetUrl', 'googleFormUrl', 'gates', 'createdAt', 'updatedAt'
+          'passId', 'name', 'phone', 'email', 'purpose', 'passType',
+          'organization', 'source', 'qrPayload', 'qrGeneratedAt',
+          'emailSentAt', 'emailStatus', 'checkedIn', 'checkedInAt',
+          'checkedInByMemberId', 'checkedInByName', 'checkedInByDomain',
+          'sheetSynced', 'createdAt', 'updatedAt'
         ])
-        && data.title is string && data.title.size() >= 2 && data.title.size() <= 120
-        && data.venue is string && data.venue.size() >= 2 && data.venue.size() <= 120
-        && data.eventDate is string && data.eventDate.size() >= 4 && data.eventDate.size() <= 40
-        && data.organizerUid is string && isValidId(data.organizerUid) && data.organizerUid == request.auth.uid
-        && data.organizerEmail is string && data.organizerEmail.size() <= 160
-        && data.sheetId is string && data.sheetId.size() <= 160
-        && data.sheetUrl is string && data.sheetUrl.size() <= 400
-        && data.googleFormUrl is string && data.googleFormUrl.size() <= 400
-        && isValidGateArray(data.gates)
-        && data.createdAt is timestamp
-        && data.updatedAt is timestamp;
-    }
-
-    function isValidAttendee(data, eventId) {
-      return data.keys().hasAll([
-          'organizerUid', 'eventId', 'passCode', 'fullName', 'rollNumber',
-          'email', 'phone', 'department', 'year', 'ticketType', 'status',
-          'checkedInAt', 'checkedInGate', 'checkedInBy', 'sheetSynced',
-          'createdAt', 'updatedAt'
-        ])
-        && data.keys().hasOnly([
-          'organizerUid', 'eventId', 'passCode', 'fullName', 'rollNumber',
-          'email', 'phone', 'department', 'year', 'ticketType', 'status',
-          'checkedInAt', 'checkedInGate', 'checkedInBy', 'sheetSynced',
-          'createdAt', 'updatedAt'
-        ])
-        && data.organizerUid is string && isValidId(data.organizerUid) && data.organizerUid == request.auth.uid
-        && data.eventId is string && data.eventId == eventId
-        && data.passCode is string && data.passCode.size() >= 4 && data.passCode.size() <= 64 && data.passCode.matches('^[a-zA-Z0-9_\\-]+$')
-        && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 120
-        && data.rollNumber is string && data.rollNumber.size() >= 1 && data.rollNumber.size() <= 40
+        && data.passId is string && data.passId.size() >= 3 && data.passId.size() <= 64 && data.passId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.phone is string && data.phone.size() <= 40
         && data.email is string && data.email.size() <= 160
-        && data.phone is string && data.phone.size() <= 30
-        && data.department is string && data.department.size() <= 80
-        && data.year is string && data.year.size() <= 30
-        && data.ticketType in ['Participant', 'Volunteer', 'Speaker', 'VIP']
-        && data.status in ['registered', 'checked_in']
+        && data.purpose is string && data.purpose.size() <= 120
+        && data.passType is string && data.passType.size() <= 60
+        && data.organization is string && data.organization.size() <= 120
+        && data.source in ['manual', 'import', 'qr_scan']
+        && data.qrPayload is string && data.qrPayload.size() <= 1000
+        && data.qrGeneratedAt is string && data.qrGeneratedAt.size() <= 60
+        && data.emailSentAt is string && data.emailSentAt.size() <= 60
+        && data.emailStatus in ['pending', 'sent', 'failed']
+        && data.checkedIn is bool
         && data.checkedInAt is string && data.checkedInAt.size() <= 60
-        && data.checkedInGate is string && data.checkedInGate.size() <= 80
-        && data.checkedInBy is string && data.checkedInBy.size() <= 160
+        && data.checkedInByMemberId is string && data.checkedInByMemberId.size() <= 128
+        && data.checkedInByName is string && data.checkedInByName.size() <= 120
+        && data.checkedInByDomain is string && data.checkedInByDomain.size() <= 60
         && data.sheetSynced is bool
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
 
-    function isValidScanLog(data, eventId) {
+    function isValidMember(data) {
       return data.keys().hasAll([
-          'organizerUid', 'eventId', 'passCode', 'attendeeId',
-          'attendeeName', 'rollNumber', 'result', 'gateName',
-          'scannerEmail', 'scannedAt'
+          'name', 'domain', 'pinCode', 'isActive',
+          'checkInCount', 'lastCheckInAt', 'createdAt', 'updatedAt'
         ])
         && data.keys().hasOnly([
-          'organizerUid', 'eventId', 'passCode', 'attendeeId',
-          'attendeeName', 'rollNumber', 'result', 'gateName',
-          'scannerEmail', 'scannedAt'
+          'name', 'domain', 'pinCode', 'isActive',
+          'checkInCount', 'lastCheckInAt', 'createdAt', 'updatedAt'
         ])
-        && data.organizerUid is string && isValidId(data.organizerUid) && data.organizerUid == request.auth.uid
-        && data.eventId is string && data.eventId == eventId
-        && data.passCode is string && data.passCode.size() >= 1 && data.passCode.size() <= 128
-        && data.attendeeId is string && data.attendeeId.size() <= 128
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 100
+        && data.domain in ['Web Dev', 'Creative', 'SMM', 'Technical', 'Operations', 'Logistics']
+        && data.pinCode is string && data.pinCode.size() == 4 && data.pinCode.matches('^[0-9]{4}$')
+        && data.isActive is bool
+        && data.checkInCount is int && data.checkInCount >= 0 && data.checkInCount <= 100000
+        && data.lastCheckInAt is string && data.lastCheckInAt.size() <= 60
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCheckIn(data) {
+      return data.keys().hasAll([
+          'registrationId', 'passId', 'attendeeName', 'attendeeEmail',
+          'attendeePhone', 'purpose', 'passType', 'memberId',
+          'memberName', 'memberDomain', 'status', 'sheetSynced', 'scannedAt'
+        ])
+        && data.keys().hasOnly([
+          'registrationId', 'passId', 'attendeeName', 'attendeeEmail',
+          'attendeePhone', 'purpose', 'passType', 'memberId',
+          'memberName', 'memberDomain', 'status', 'sheetSynced', 'scannedAt'
+        ])
+        && data.registrationId is string && data.registrationId.size() <= 128
+        && data.passId is string && data.passId.size() <= 128
         && data.attendeeName is string && data.attendeeName.size() <= 120
-        && data.rollNumber is string && data.rollNumber.size() <= 40
-        && data.result in ['checked_in', 'already_checked_in', 'invalid']
-        && data.gateName is string && data.gateName.size() >= 1 && data.gateName.size() <= 80
-        && data.scannerEmail is string && data.scannerEmail.size() <= 160
+        && data.attendeeEmail is string && data.attendeeEmail.size() <= 160
+        && data.attendeePhone is string && data.attendeePhone.size() <= 40
+        && data.purpose is string && data.purpose.size() <= 120
+        && data.passType is string && data.passType.size() <= 60
+        && data.memberId is string && data.memberId.size() <= 128
+        && data.memberName is string && data.memberName.size() <= 100
+        && data.memberDomain is string && data.memberDomain.size() <= 60
+        && data.status in ['checked_in', 'already_checked_in', 'new_from_qr', 'invalid']
+        && data.sheetSynced is bool
         && data.scannedAt is timestamp;
     }
 
-    // --- Collection Rules ---
-    match /events/{eventId} {
-      allow get: if isVerifiedUser() && isValidId(eventId) && existing().organizerUid == request.auth.uid;
-      allow list: if isVerifiedUser() && existing().organizerUid == request.auth.uid;
+    function isValidEventSettings(data) {
+      return data.keys().hasAll([
+          'eventName', 'eventDate', 'venue', 'sheetLink', 'driveLink',
+          'webhookUrl', 'excelFileName', 'logoDataUrl', 'stampTagline',
+          'stampSticker', 'stampTheme', 'emailSubject', 'emailMessage', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'eventName', 'eventDate', 'venue', 'sheetLink', 'driveLink',
+          'webhookUrl', 'excelFileName', 'logoDataUrl', 'stampTagline',
+          'stampSticker', 'stampTheme', 'emailSubject', 'emailMessage', 'updatedAt'
+        ])
+        && data.eventName is string && data.eventName.size() >= 2 && data.eventName.size() <= 100
+        && data.eventDate is string && data.eventDate.size() <= 40
+        && data.venue is string && data.venue.size() <= 120
+        && data.sheetLink is string && data.sheetLink.size() <= 500
+        && data.driveLink is string && data.driveLink.size() <= 500
+        && data.webhookUrl is string && data.webhookUrl.size() <= 500
+        && data.excelFileName is string && data.excelFileName.size() <= 120
+        && data.logoDataUrl is string && data.logoDataUrl.size() <= 250000
+        && data.stampTagline is string && data.stampTagline.size() <= 60
+        && data.stampSticker is string && data.stampSticker.size() <= 40
+        && data.stampTheme is string && data.stampTheme.size() <= 40
+        && data.emailSubject is string && data.emailSubject.size() <= 180
+        && data.emailMessage is string && data.emailMessage.size() <= 2000
+        && data.updatedAt is timestamp;
+    }
 
-      allow create: if isVerifiedUser()
-        && isValidId(eventId)
-        && isValidEvent(incoming())
+    function isValidSecuritySettings(data) {
+      return data.keys().hasAll(['superAdminPinHash', 'superAdminSalt', 'updatedAt'])
+        && data.keys().hasOnly(['superAdminPinHash', 'superAdminSalt', 'updatedAt'])
+        && data.superAdminPinHash is string && data.superAdminPinHash.size() == 64 && data.superAdminPinHash.matches('^[a-f0-9]{64}$')
+        && data.superAdminSalt is string && data.superAdminSalt.size() >= 16 && data.superAdminSalt.size() <= 64
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection: registrations (registered event users) ---
+    match /registrations/{registrationId} {
+      allow get: if isValidId(registrationId);
+      allow list: if request.query.limit != null && request.query.limit <= 1500;
+
+      allow create: if isValidId(registrationId)
+        && isValidRegistration(incoming())
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
 
-      allow update: if isVerifiedUser()
-        && isValidId(eventId)
-        && isValidEvent(incoming())
-        && existing().organizerUid == request.auth.uid
-        && incoming().organizerUid == existing().organizerUid
+      allow update: if isValidId(registrationId)
+        && isValidRegistration(incoming())
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && (
-          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'venue', 'eventDate', 'gates', 'googleFormUrl', 'updatedAt']) ||
-          incoming().diff(existing()).affectedKeys().hasOnly(['sheetId', 'sheetUrl', 'updatedAt'])
+          // Check-in action
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'checkedIn', 'checkedInAt', 'checkedInByMemberId',
+            'checkedInByName', 'checkedInByDomain', 'sheetSynced', 'updatedAt'
+          ]) ||
+          // Sheet sync flag
+          incoming().diff(existing()).affectedKeys().hasOnly(['sheetSynced', 'updatedAt']) ||
+          // Email status update
+          incoming().diff(existing()).affectedKeys().hasOnly(['emailStatus', 'emailSentAt', 'updatedAt']) ||
+          // QR regeneration update
+          incoming().diff(existing()).affectedKeys().hasOnly(['qrPayload', 'qrGeneratedAt', 'updatedAt']) ||
+          // Profile details edit
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'phone', 'email', 'purpose', 'passType',
+            'organization', 'qrPayload', 'qrGeneratedAt', 'updatedAt'
+          ])
         );
 
-      allow delete: if isVerifiedUser() && isValidId(eventId) && existing().organizerUid == request.auth.uid;
+      allow delete: if isValidId(registrationId);
+    }
 
-      match /attendees/{attendeeId} {
-        allow get: if isVerifiedUser() && isValidId(eventId) && isValidId(attendeeId) && existing().organizerUid == request.auth.uid;
-        allow list: if isVerifiedUser() && isValidId(eventId) && existing().organizerUid == request.auth.uid;
+    // --- Collection: members (registration desk volunteers) ---
+    match /members/{memberId} {
+      allow get: if isValidId(memberId);
+      allow list: if request.query.limit != null && request.query.limit <= 200;
 
-        allow create: if isVerifiedUser()
-          && isValidId(eventId)
-          && isValidId(attendeeId)
-          && isValidAttendee(incoming(), eventId)
-          && incoming().createdAt == request.time
-          && incoming().updatedAt == request.time
-          && exists(/databases/$(database)/documents/events/$(eventId))
-          && get(/databases/$(database)/documents/events/$(eventId)).data.organizerUid == request.auth.uid;
+      allow create: if isValidId(memberId)
+        && isValidMember(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
 
-        allow update: if isVerifiedUser()
-          && isValidId(eventId)
-          && isValidId(attendeeId)
-          && isValidAttendee(incoming(), eventId)
-          && existing().organizerUid == request.auth.uid
-          && incoming().organizerUid == existing().organizerUid
-          && incoming().eventId == existing().eventId
-          && incoming().createdAt == existing().createdAt
-          && incoming().updatedAt == request.time
-          && (
-            // Action: CheckIn (registered -> checked_in only)
-            (
-              existing().status == 'registered'
-              && incoming().status == 'checked_in'
-              && incoming().checkedInAt.size() > 0
-              && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'checkedInAt', 'checkedInGate', 'checkedInBy', 'sheetSynced', 'updatedAt'])
-            ) ||
-            // Action: MarkSheetSynced
-            (
-              incoming().diff(existing()).affectedKeys().hasOnly(['sheetSynced', 'updatedAt'])
-            ) ||
-            // Action: ResetCheckIn (organizer correction)
-            (
-              existing().status == 'checked_in'
-              && incoming().status == 'registered'
-              && incoming().checkedInAt == ''
-              && incoming().checkedInGate == ''
-              && incoming().checkedInBy == ''
-              && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'checkedInAt', 'checkedInGate', 'checkedInBy', 'sheetSynced', 'updatedAt'])
-            ) ||
-            // Action: EditAttendeeDetails
-            (
-              incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'rollNumber', 'email', 'phone', 'department', 'year', 'ticketType', 'updatedAt'])
-            )
-          );
+      allow update: if isValidId(memberId)
+        && isValidMember(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Check-in counter update
+          incoming().diff(existing()).affectedKeys().hasOnly(['checkInCount', 'lastCheckInAt', 'updatedAt']) ||
+          // Admin member edit / PIN rotation / activation
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'domain', 'pinCode', 'isActive', 'updatedAt'])
+        );
 
-        allow delete: if isVerifiedUser() && isValidId(eventId) && isValidId(attendeeId) && existing().organizerUid == request.auth.uid;
-      }
+      allow delete: if isValidId(memberId);
+    }
 
-      match /scanLogs/{logId} {
-        allow get: if isVerifiedUser() && isValidId(eventId) && isValidId(logId) && existing().organizerUid == request.auth.uid;
-        allow list: if isVerifiedUser() && isValidId(eventId) && existing().organizerUid == request.auth.uid;
+    // --- Collection: check_ins (immutable scan logs) ---
+    match /check_ins/{checkInId} {
+      allow get: if isValidId(checkInId);
+      allow list: if request.query.limit != null && request.query.limit <= 500;
 
-        allow create: if isVerifiedUser()
-          && isValidId(eventId)
-          && isValidId(logId)
-          && isValidScanLog(incoming(), eventId)
-          && incoming().scannedAt == request.time
-          && exists(/databases/$(database)/documents/events/$(eventId))
-          && get(/databases/$(database)/documents/events/$(eventId)).data.organizerUid == request.auth.uid;
+      allow create: if isValidId(checkInId)
+        && isValidCheckIn(incoming())
+        && incoming().scannedAt == request.time;
 
-        allow update: if false;
-        allow delete: if isVerifiedUser() && isValidId(eventId) && isValidId(logId) && existing().organizerUid == request.auth.uid;
-      }
+      allow update: if isValidId(checkInId)
+        && isValidCheckIn(incoming())
+        && incoming().scannedAt == existing().scannedAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['sheetSynced']);
+
+      allow delete: if isValidId(checkInId);
+    }
+
+    // --- Collection: settings (event config & PIN hash) ---
+    match /settings/event {
+      allow get: if true;
+      allow list: if false;
+      allow create, update: if isValidEventSettings(incoming())
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /settings/security {
+      allow get: if true;
+      allow list: if false;
+      allow create, update: if isValidSecuritySettings(incoming())
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
     }
   }
 }
