@@ -126,11 +126,37 @@ export function requireDb(): Firestore {
 let cachedWorkspaceToken: string | null = null;
 let isConnectingWorkspace = false;
 
-const workspaceProvider = new GoogleAuthProvider();
-for (const scope of WORKSPACE_SCOPES) {
-  workspaceProvider.addScope(scope);
+function createWorkspaceProvider(): GoogleAuthProvider {
+  const provider = new GoogleAuthProvider();
+  for (const scope of WORKSPACE_SCOPES) {
+    provider.addScope(scope);
+  }
+  provider.setCustomParameters({ prompt: 'select_account' });
+  return provider;
 }
-workspaceProvider.setCustomParameters({ prompt: 'select_account' });
+
+function formatGoogleAuthError(err: unknown): string {
+  const code =
+    typeof err === 'object' && err !== null && 'code' in err
+      ? String((err as { code?: unknown }).code || '')
+      : '';
+  const rawMessage = err instanceof Error ? err.message : String(err || '');
+
+  if (code === 'auth/popup-blocked') {
+    return 'Pop-up was blocked by your browser. Allow pop-ups for this site and click Connect Google again.';
+  }
+  if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+    return 'Google sign-in window was closed before completing. Please try again.';
+  }
+  if (code === 'auth/unauthorized-domain') {
+    const host = typeof window !== 'undefined' ? window.location.hostname : 'this domain';
+    return `Domain "${host}" is not authorized in Firebase Authentication. Add it under Firebase Console → Authentication → Settings → Authorized domains.`;
+  }
+  if (code === 'auth/operation-not-allowed') {
+    return 'Google Sign-In is disabled in Firebase Authentication. Enable Google provider in Firebase Console.';
+  }
+  return rawMessage || 'Could not connect Google account. Please allow pop-ups and try again.';
+}
 
 export function subscribeWorkspaceAuth(
   onUpdate: (user: User | null, accessToken: string | null) => void
@@ -153,17 +179,22 @@ export function subscribeWorkspaceAuth(
 
 export async function connectGoogleWorkspace(): Promise<{ user: User; accessToken: string }> {
   if (!authInstance) {
-    throw new Error('Firebase configuration is needed before connecting Gmail and Google Sheets.');
+    throw new Error(
+      'Firebase configuration is missing on this deployment. Add your VITE_FIREBASE_* environment variables in Vercel and redeploy.'
+    );
   }
   try {
     isConnectingWorkspace = true;
-    const result = await signInWithPopup(authInstance, workspaceProvider);
+    const provider = createWorkspaceProvider();
+    const result = await signInWithPopup(authInstance, provider);
     const credential = GoogleAuthProvider.credentialFromResult(result);
     if (!credential?.accessToken) {
-      throw new Error('Could not obtain permission to access Gmail and Google Sheets. Please try again.');
+      throw new Error('Google did not return an access token for Gmail and Sheets. Please try again and grant permissions.');
     }
     cachedWorkspaceToken = credential.accessToken;
     return { user: result.user, accessToken: credential.accessToken };
+  } catch (err) {
+    throw new Error(formatGoogleAuthError(err));
   } finally {
     isConnectingWorkspace = false;
   }

@@ -20,6 +20,7 @@ interface SheetSyncTabProps {
   googleEmail: string | null;
   googleToken: string | null;
   isConnectingGoogle: boolean;
+  googleError?: string | null;
   onConnectGoogle: () => Promise<void>;
   onDisconnectGoogle: () => Promise<void>;
   onAuthExpired: () => void;
@@ -34,6 +35,7 @@ export function SheetSyncTab({
   googleEmail,
   googleToken,
   isConnectingGoogle,
+  googleError,
   onConnectGoogle,
   onDisconnectGoogle,
   onAuthExpired,
@@ -166,69 +168,76 @@ export function SheetSyncTab({
         </div>
       </div>
 
-      <section className="bg-white border border-zinc-200 rounded-lg p-5 flex flex-wrap items-center justify-between gap-4">
-        {isConnected ? (
-          <>
-            <div className="flex items-center gap-2.5 text-sm text-zinc-900">
-              <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
-              <span>
-                Connected as <strong className="font-semibold">{googleEmail}</strong>
-              </span>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                disabled={creating}
-                onClick={() => void handleCreateSheet()}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white bg-zinc-900 rounded-md hover:bg-zinc-800 cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
-              >
-                <FilePlus2 className="w-3.5 h-3.5" />
-                {creating ? 'Creating...' : 'Create Google Sheet'}
-              </button>
-              <button
-                type="button"
-                disabled={!spreadsheetId || syncing}
-                onClick={() => setConfirmSyncOpen(true)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-zinc-900 bg-zinc-100 border border-zinc-300 rounded-md hover:bg-zinc-200 cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
-              >
-                <RefreshCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin' : ''}`} />
-                {syncing ? 'Syncing...' : 'Sync Now'}
-              </button>
-              <button
-                type="button"
-                disabled={isConnectingGoogle}
+      <section className="bg-white border border-zinc-200 rounded-lg p-5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          {isConnected ? (
+            <>
+              <div className="flex items-center gap-2.5 text-sm text-zinc-900">
+                <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
+                <span>
+                  Connected as <strong className="font-semibold">{googleEmail}</strong>
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={creating}
+                  onClick={() => void handleCreateSheet()}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white bg-zinc-900 rounded-md hover:bg-zinc-800 cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
+                >
+                  <FilePlus2 className="w-3.5 h-3.5" />
+                  {creating ? 'Creating...' : 'Create Google Sheet'}
+                </button>
+                <button
+                  type="button"
+                  disabled={!spreadsheetId || syncing}
+                  onClick={() => setConfirmSyncOpen(true)}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-zinc-900 bg-zinc-100 border border-zinc-300 rounded-md hover:bg-zinc-200 cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin' : ''}`} />
+                  {syncing ? 'Syncing...' : 'Sync Now'}
+                </button>
+                <button
+                  type="button"
+                  disabled={isConnectingGoogle}
+                  onClick={() => void onConnectGoogle()}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-zinc-700 bg-white border border-zinc-300 rounded-md hover:bg-zinc-50 cursor-pointer disabled:opacity-60"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  {isConnectingGoogle ? 'Opening...' : 'Switch Account'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void onDisconnectGoogle()}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-zinc-700 bg-white border border-zinc-300 rounded-md hover:bg-zinc-50 cursor-pointer"
+                >
+                  <Unlink className="w-3.5 h-3.5" />
+                  Disconnect
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="space-y-0.5">
+                <p className="text-sm font-semibold text-zinc-900">
+                  Connect Google Sheets &amp; Drive
+                </p>
+                <p className="text-xs text-zinc-500">
+                  Create or update your online Google Sheet in one click.
+                </p>
+              </div>
+              <GoogleConnectButton
+                label="Connect Google"
+                loading={isConnectingGoogle}
                 onClick={() => void onConnectGoogle()}
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-zinc-700 bg-white border border-zinc-300 rounded-md hover:bg-zinc-50 cursor-pointer disabled:opacity-60"
-              >
-                <RefreshCw className="w-3.5 h-3.5" />
-                {isConnectingGoogle ? 'Opening...' : 'Switch Account'}
-              </button>
-              <button
-                type="button"
-                onClick={() => void onDisconnectGoogle()}
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-zinc-700 bg-white border border-zinc-300 rounded-md hover:bg-zinc-50 cursor-pointer"
-              >
-                <Unlink className="w-3.5 h-3.5" />
-                Disconnect
-              </button>
-            </div>
-          </>
-        ) : (
-          <>
-            <div className="space-y-0.5">
-              <p className="text-sm font-semibold text-zinc-900">
-                Connect Google Sheets &amp; Drive
-              </p>
-              <p className="text-xs text-zinc-500">
-                Create or update your online Google Sheet in one click.
-              </p>
-            </div>
-            <GoogleConnectButton
-              label="Connect Google"
-              loading={isConnectingGoogle}
-              onClick={() => void onConnectGoogle()}
-            />
-          </>
+              />
+            </>
+          )}
+        </div>
+        {googleError && (
+          <p className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-md px-3.5 py-2">
+            {googleError}
+          </p>
         )}
       </section>
 

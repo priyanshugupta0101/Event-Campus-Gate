@@ -51,6 +51,7 @@ export default function App() {
   const [googleEmail, setGoogleEmail] = useState<string | null>(null);
   const [googleToken, setGoogleToken] = useState<string | null>(null);
   const [isConnectingGoogle, setIsConnectingGoogle] = useState(false);
+  const [googleError, setGoogleError] = useState<string | null>(null);
 
   useEffect(() => {
     void ensureSecuritySettings().catch((err) => {
@@ -80,12 +81,16 @@ export default function App() {
 
   const handleConnectGoogle = async () => {
     setIsConnectingGoogle(true);
+    setGoogleError(null);
     try {
       const res = await connectGoogleWorkspace();
       setGoogleEmail(res.user.email || null);
       setGoogleToken(res.accessToken);
+      setGoogleError(null);
     } catch (err) {
-      console.error('Google connection cancelled or failed:', err);
+      const msg = err instanceof Error ? err.message : 'Google connection failed. Please try again.';
+      console.error('Google connection error:', err);
+      setGoogleError(msg);
     } finally {
       setIsConnectingGoogle(false);
     }
@@ -95,6 +100,7 @@ export default function App() {
     await disconnectGoogleWorkspace();
     setGoogleEmail(null);
     setGoogleToken(null);
+    setGoogleError(null);
   };
 
   const handleAuthExpired = () => {
@@ -186,6 +192,8 @@ export default function App() {
       googleEmail={googleEmail}
       googleToken={googleToken}
       isConnectingGoogle={isConnectingGoogle}
+      googleError={googleError}
+      onClearGoogleError={() => setGoogleError(null)}
       onConnectGoogle={handleConnectGoogle}
       onDisconnectGoogle={handleDisconnectGoogle}
       onAuthExpired={handleAuthExpired}

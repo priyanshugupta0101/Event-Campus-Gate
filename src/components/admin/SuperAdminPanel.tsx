@@ -64,6 +64,8 @@ interface SuperAdminPanelProps {
   googleEmail: string | null;
   googleToken: string | null;
   isConnectingGoogle: boolean;
+  googleError: string | null;
+  onClearGoogleError: () => void;
   onConnectGoogle: () => Promise<void>;
   onDisconnectGoogle: () => Promise<void>;
   onAuthExpired: () => void;
@@ -103,6 +105,8 @@ export function SuperAdminPanel({
   googleEmail,
   googleToken,
   isConnectingGoogle,
+  googleError,
+  onClearGoogleError,
   onConnectGoogle,
   onDisconnectGoogle,
   onAuthExpired,
@@ -449,6 +453,20 @@ export function SuperAdminPanel({
         </header>
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-6xl w-full mx-auto space-y-6">
+          {googleError && (
+            <div className="px-4 py-3 bg-red-50 border border-red-200 rounded-md text-xs font-medium text-red-800 flex items-center justify-between gap-3">
+              <span>{googleError}</span>
+              <button
+                type="button"
+                onClick={onClearGoogleError}
+                aria-label="Dismiss error"
+                className="text-red-700 cursor-pointer shrink-0"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
+
           {notice && (
             <div className="px-4 py-2.5 bg-emerald-50 border border-emerald-200 rounded-md text-xs font-medium text-emerald-800 flex items-center justify-between gap-3">
               <span>{notice}</span>
@@ -944,6 +962,7 @@ export function SuperAdminPanel({
               googleEmail={googleEmail}
               googleToken={googleToken}
               isConnectingGoogle={isConnectingGoogle}
+              googleError={googleError}
               onConnectGoogle={onConnectGoogle}
               onDisconnectGoogle={onDisconnectGoogle}
               onAuthExpired={onAuthExpired}
@@ -958,6 +977,7 @@ export function SuperAdminPanel({
               googleEmail={googleEmail}
               googleToken={googleToken}
               isConnectingGoogle={isConnectingGoogle}
+              googleError={googleError}
               onConnectGoogle={onConnectGoogle}
               onDisconnectGoogle={onDisconnectGoogle}
               onAuthExpired={onAuthExpired}

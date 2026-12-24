@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { CheckCircle2, Download, Mail, RefreshCw, Send, Unlink } from 'lucide-react';
 import type { EmailStatus, EventSettings, Registration } from '../../types/esummit';
 import {
@@ -16,6 +16,7 @@ interface EmailQrTabProps {
   googleEmail: string | null;
   googleToken: string | null;
   isConnectingGoogle: boolean;
+  googleError?: string | null;
   onConnectGoogle: () => Promise<void>;
   onDisconnectGoogle: () => Promise<void>;
   onAuthExpired: () => void;
@@ -29,6 +30,7 @@ export function EmailQrTab({
   googleEmail,
   googleToken,
   isConnectingGoogle,
+  googleError,
   onConnectGoogle,
   onDisconnectGoogle,
   onAuthExpired,
@@ -43,8 +45,6 @@ export function EmailQrTab({
   const [progressText, setProgressText] = useState('');
   const [summary, setSummary] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [previewId, setPreviewId] = useState('');
-  const [previewQrUrl, setPreviewQrUrl] = useState('');
 
   const isConnected = Boolean(googleToken && googleEmail);
   const isPersonalGmail = Boolean(
@@ -52,27 +52,6 @@ export function EmailQrTab({
   );
   const withEmail = registrations.filter((r) => Boolean(r.email && r.email.includes('@')));
   const pendingWithEmail = withEmail.filter((r) => r.emailStatus !== 'sent');
-
-  const previewRecipient =
-    withEmail.find((r) => r.id === previewId) || withEmail[0] || null;
-
-  useEffect(() => {
-    if (!previewRecipient) {
-      setPreviewQrUrl('');
-      return;
-    }
-    let active = true;
-    void renderQrStampDataUrl({ registration: previewRecipient, settings })
-      .then((url) => {
-        if (active) setPreviewQrUrl(url);
-      })
-      .catch(() => {
-        if (active) setPreviewQrUrl('');
-      });
-    return () => {
-      active = false;
-    };
-  }, [previewRecipient, settings]);
 
   const toggleSelect = (id: string) => {
     setSelectedIds((prev) => {
@@ -219,6 +198,11 @@ export function EmailQrTab({
             </>
           )}
         </div>
+        {googleError && (
+          <p className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-md px-3.5 py-2">
+            {googleError}
+          </p>
+        )}
         {isConnected && isPersonalGmail && (
           <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-md px-3.5 py-2">
             Connected to a personal Gmail account. Click <strong>Switch Account</strong> to choose an official college email ID if needed.
@@ -296,100 +280,6 @@ export function EmailQrTab({
         {summary && <p className="text-xs text-emerald-700 font-medium">{summary}</p>}
         {errorMsg && <p className="text-xs text-red-700 font-medium">{errorMsg}</p>}
       </section>
-
-      {previewRecipient && (
-        <section className="bg-white border border-zinc-200 rounded-lg p-6 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-sm font-semibold text-zinc-900">Recipient Email Preview</h2>
-            <select
-              aria-label="Preview email for attendee"
-              value={previewRecipient.id}
-              onChange={(e) => setPreviewId(e.target.value)}
-              className="px-3 py-1.5 text-xs bg-white border border-zinc-300 rounded-md text-zinc-800 max-w-[260px]"
-            >
-              {withEmail.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.name} · {r.passId}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="max-w-lg border border-zinc-200 rounded-lg p-5 bg-zinc-50/40 space-y-4">
-            <div className="text-xs text-zinc-500 space-y-1 border-b border-zinc-200 pb-3">
-              <p>
-                To: <span className="text-zinc-900 font-medium">{previewRecipient.email}</span>
-              </p>
-              <p>
-                Subject:{' '}
-                <span className="text-zinc-900 font-semibold">
-                  {subject
-                    .replace(/\{name\}/g, previewRecipient.name)
-                    .replace(/\{passId\}/g, previewRecipient.passId)
-                    .replace(/\{passType\}/g, previewRecipient.passType || 'Standard')
-                    .replace(/\{purpose\}/g, previewRecipient.purpose || 'Event Entry')
-                    .replace(/\{eventName\}/g, settings.eventName)
-                    .replace(/\{organization\}/g, previewRecipient.organization || '')}
-                </span>
-              </p>
-            </div>
-
-            <div className="bg-white border border-zinc-200 rounded-md p-5 space-y-4">
-              <h3 className="text-base font-bold text-zinc-900">
-                {settings.eventName} — QR Pass
-              </h3>
-              <p className="text-xs text-zinc-700 whitespace-pre-line leading-relaxed">
-                {message
-                  .replace(/\{name\}/g, previewRecipient.name)
-                  .replace(/\{passId\}/g, previewRecipient.passId)
-                  .replace(/\{passType\}/g, previewRecipient.passType || 'Standard')
-                  .replace(/\{purpose\}/g, previewRecipient.purpose || 'Event Entry')
-                  .replace(/\{eventName\}/g, settings.eventName)
-                  .replace(/\{organization\}/g, previewRecipient.organization || '')}
-              </p>
-              <div className="flex justify-center py-3 bg-white border border-zinc-200 rounded-md">
-                {previewQrUrl ? (
-                  <img
-                    src={previewQrUrl}
-                    alt={`QR code for ${previewRecipient.name}`}
-                    referrerPolicy="no-referrer"
-                    className="w-44 h-auto"
-                  />
-                ) : (
-                  <div className="py-10 text-xs text-zinc-400">Generating QR code...</div>
-                )}
-              </div>
-              <div className="divide-y divide-zinc-100 text-xs">
-                <div className="py-1.5 flex justify-between">
-                  <span className="text-zinc-500">Pass ID</span>
-                  <span className="font-mono font-semibold text-zinc-900">{previewRecipient.passId}</span>
-                </div>
-                <div className="py-1.5 flex justify-between">
-                  <span className="text-zinc-500">Name</span>
-                  <span className="font-semibold text-zinc-900">{previewRecipient.name}</span>
-                </div>
-                <div className="py-1.5 flex justify-between">
-                  <span className="text-zinc-500">Pass Type</span>
-                  <span className="text-zinc-900">{previewRecipient.passType || 'Standard'}</span>
-                </div>
-                <div className="py-1.5 flex justify-between">
-                  <span className="text-zinc-500">Purpose</span>
-                  <span className="text-zinc-900">{previewRecipient.purpose || 'Event Entry'}</span>
-                </div>
-                {previewRecipient.phone && (
-                  <div className="py-1.5 flex justify-between">
-                    <span className="text-zinc-500">Phone</span>
-                    <span className="font-mono text-zinc-900">{previewRecipient.phone}</span>
-                  </div>
-                )}
-              </div>
-              <p className="text-[11px] text-zinc-500">
-                Attachment: <span className="font-mono">{previewRecipient.passId}-qr.png</span>
-              </p>
-            </div>
-          </div>
-        </section>
-      )}
 
       <section className="bg-white border border-zinc-200 rounded-lg overflow-hidden">
         <div className="px-5 py-3.5 border-b border-zinc-200 flex flex-wrap items-center justify-between gap-3">
