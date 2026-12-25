@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { Analytics } from '@vercel/analytics/react';
 import {
   clearWorkspaceToken,
   connectGoogleWorkspace,
@@ -223,98 +222,86 @@ export default function App() {
 
   if (dataError) {
     return (
-      <>
-        <div className="min-h-screen bg-[#F7F8FA] flex items-center justify-center p-6">
-          <div className="max-w-md bg-white border border-slate-200 rounded-xl p-6 space-y-3 text-center">
-            <h1 className="text-lg font-bold text-slate-900">Database Connection Error</h1>
-            <p className="text-xs text-slate-600 leading-relaxed">{dataError}</p>
-            <button
-              type="button"
-              onClick={() => window.location.reload()}
-              className="px-4 py-2 text-xs font-medium text-white bg-blue-700 rounded-lg hover:bg-blue-800 cursor-pointer"
-            >
-              Reload App
-            </button>
-          </div>
+      <div className="min-h-screen bg-[#F7F8FA] flex items-center justify-center p-6">
+        <div className="max-w-md bg-white border border-slate-200 rounded-xl p-6 space-y-3 text-center">
+          <h1 className="text-lg font-bold text-slate-900">Database Connection Error</h1>
+          <p className="text-xs text-slate-600 leading-relaxed">{dataError}</p>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="px-4 py-2 text-xs font-medium text-white bg-blue-700 rounded-lg hover:bg-blue-800 cursor-pointer"
+          >
+            Reload App
+          </button>
         </div>
-        <Analytics />
-      </>
+      </div>
     );
   }
 
   if (!session) {
     return (
-      <>
-        <PinLoginScreen
-          settings={settings}
-          isCloudMode={isFirebaseConfigured}
-          onSubmitPin={handlePinLogin}
-        />
-        <Analytics />
-      </>
+      <PinLoginScreen
+        settings={settings}
+        isCloudMode={isFirebaseConfigured}
+        onSubmitPin={handlePinLogin}
+      />
     );
   }
 
   if (session.role === 'member' && activeMember) {
     return (
-      <>
-        <TeamMemberPanel
-          member={activeMember}
-          settings={settings}
-          registrations={registrations}
-          checkIns={checkIns}
-          onScanQr={(rawQr) =>
-            processDeskQrScan({
-              rawQr,
-              member: activeMember,
-              registrations,
-              settings,
-            })
-          }
-          onSignOut={() => setSession(null)}
-        />
-        <Analytics />
-      </>
+      <TeamMemberPanel
+        member={activeMember}
+        settings={settings}
+        registrations={registrations}
+        checkIns={checkIns}
+        onScanQr={(rawQr) =>
+          processDeskQrScan({
+            rawQr,
+            member: activeMember,
+            registrations,
+            settings,
+          })
+        }
+        onSignOut={() => setSession(null)}
+      />
     );
   }
 
   return (
-    <>
-      <SuperAdminPanel
-        settings={settings}
-        registrations={registrations}
-        members={members}
-        checkIns={checkIns}
-        isCloudMode={isFirebaseConfigured}
-        googleEmail={googleEmail}
-        googleToken={googleToken}
-        isConnectingGoogle={isConnectingGoogle}
-        googleError={googleError}
-        onClearGoogleError={() => setGoogleError(null)}
-        onConnectGoogle={handleConnectGoogle}
-        onDisconnectGoogle={handleDisconnectGoogle}
-        onAuthExpired={handleAuthExpired}
-        onSignOut={() => setSession(null)}
-        onSaveSettings={saveEventSettings}
-        onUpdateSuperAdminPin={updateSuperAdminPin}
-        onAddRegistration={addRegistration}
-        onUpdateRegistration={updateRegistrationDetails}
-        onBulkImport={(inputs) => bulkImportRegistrations(inputs, registrations)}
-        onDeleteRegistration={deleteRegistration}
-        onResetCheckIn={resetRegistrationCheckIn}
-        onRegenerateQr={regenerateRegistrationQr}
-        onUpdateEmailStatus={updateEmailStatus}
-        onCreateMember={(params) =>
-          createTeamMember({
-            name: params.name,
-            domain: params.domain,
-            existingMembers: members,
-          })
-        }
-        onUpdateMember={updateTeamMember}
-        onDeleteMember={deleteTeamMember}
-      />
-      <Analytics />
-    </>
+    <SuperAdminPanel
+      settings={settings}
+      registrations={registrations}
+      members={members}
+      checkIns={checkIns}
+      isCloudMode={isFirebaseConfigured}
+      googleEmail={googleEmail}
+      googleToken={googleToken}
+      isConnectingGoogle={isConnectingGoogle}
+      googleError={googleError}
+      onClearGoogleError={() => setGoogleError(null)}
+      onConnectGoogle={handleConnectGoogle}
+      onDisconnectGoogle={handleDisconnectGoogle}
+      onAuthExpired={handleAuthExpired}
+      onSignOut={() => setSession(null)}
+      onSaveSettings={saveEventSettings}
+      onUpdateSuperAdminPin={updateSuperAdminPin}
+      onAddRegistration={addRegistration}
+      onUpdateRegistration={updateRegistrationDetails}
+      onBulkImport={(inputs) => bulkImportRegistrations(inputs, registrations)}
+      onDeleteRegistration={deleteRegistration}
+      onResetCheckIn={resetRegistrationCheckIn}
+      onRegenerateQr={regenerateRegistrationQr}
+      onUpdateEmailStatus={updateEmailStatus}
+      onCreateMember={(params) =>
+        createTeamMember({
+          name: params.name,
+          domain: params.domain,
+          existingMembers: members,
+        })
+      }
+      onUpdateMember={updateTeamMember}
+      onDeleteMember={deleteTeamMember}
+    />
   );
 }
