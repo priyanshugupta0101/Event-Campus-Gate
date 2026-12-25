@@ -224,7 +224,7 @@ export default function App() {
   if (dataError) {
     return (
       <>
-        <div className="min-h-screen bg-[#F7F8FA] flex items-center justify-center p-6">
+        <div className="min-h-screen bg-transparent flex items-center justify-center p-6">
           <div className="max-w-md bg-white border border-slate-200 rounded-xl p-6 space-y-3 text-center">
             <h1 className="text-lg font-bold text-slate-900">Database Connection Error</h1>
             <p className="text-xs text-slate-600 leading-relaxed">{dataError}</p>
