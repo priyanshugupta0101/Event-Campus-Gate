@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { Analytics } from '@vercel/analytics/react';
 import {
   clearWorkspaceToken,
   connectGoogleWorkspace,
@@ -237,84 +236,74 @@ export default function App() {
             </button>
           </div>
         </div>
-        <Analytics />
-      </>
+      </div>
     );
   }
 
   if (!session) {
     return (
-      <>
-        <PinLoginScreen
-          settings={settings}
-          isCloudMode={isFirebaseConfigured}
-          onSubmitPin={handlePinLogin}
-        />
-        <Analytics />
-      </>
+      <PinLoginScreen
+        settings={settings}
+        isCloudMode={isFirebaseConfigured}
+        onSubmitPin={handlePinLogin}
+      />
     );
   }
 
   if (session.role === 'member' && activeMember) {
     return (
-      <>
-        <TeamMemberPanel
-          member={activeMember}
-          settings={settings}
-          registrations={registrations}
-          checkIns={checkIns}
-          onScanQr={(rawQr) =>
-            processDeskQrScan({
-              rawQr,
-              member: activeMember,
-              registrations,
-              settings,
-            })
-          }
-          onSignOut={() => setSession(null)}
-        />
-        <Analytics />
-      </>
+      <TeamMemberPanel
+        member={activeMember}
+        settings={settings}
+        registrations={registrations}
+        checkIns={checkIns}
+        onScanQr={(rawQr) =>
+          processDeskQrScan({
+            rawQr,
+            member: activeMember,
+            registrations,
+            settings,
+          })
+        }
+        onSignOut={() => setSession(null)}
+      />
     );
   }
 
   return (
-    <>
-      <SuperAdminPanel
-        settings={settings}
-        registrations={registrations}
-        members={members}
-        checkIns={checkIns}
-        isCloudMode={isFirebaseConfigured}
-        googleEmail={googleEmail}
-        googleToken={googleToken}
-        isConnectingGoogle={isConnectingGoogle}
-        googleError={googleError}
-        onClearGoogleError={() => setGoogleError(null)}
-        onConnectGoogle={handleConnectGoogle}
-        onDisconnectGoogle={handleDisconnectGoogle}
-        onAuthExpired={handleAuthExpired}
-        onSignOut={() => setSession(null)}
-        onSaveSettings={saveEventSettings}
-        onUpdateSuperAdminPin={updateSuperAdminPin}
-        onAddRegistration={addRegistration}
-        onUpdateRegistration={updateRegistrationDetails}
-        onBulkImport={(inputs) => bulkImportRegistrations(inputs, registrations)}
-        onDeleteRegistration={deleteRegistration}
-        onResetCheckIn={resetRegistrationCheckIn}
-        onRegenerateQr={regenerateRegistrationQr}
-        onUpdateEmailStatus={updateEmailStatus}
-        onCreateMember={(params) =>
-          createTeamMember({
-            name: params.name,
-            domain: params.domain,
-            existingMembers: members,
-          })
-        }
-        onUpdateMember={updateTeamMember}
-        onDeleteMember={deleteTeamMember}
-      />
-      <Analytics />
-    </>
+    <SuperAdminPanel
+      settings={settings}
+      registrations={registrations}
+      members={members}
+      checkIns={checkIns}
+      isCloudMode={isFirebaseConfigured}
+      googleEmail={googleEmail}
+      googleToken={googleToken}
+      isConnectingGoogle={isConnectingGoogle}
+      googleError={googleError}
+      onClearGoogleError={() => setGoogleError(null)}
+      onConnectGoogle={handleConnectGoogle}
+      onDisconnectGoogle={handleDisconnectGoogle}
+      onAuthExpired={handleAuthExpired}
+      onSignOut={() => setSession(null)}
+      onSaveSettings={saveEventSettings}
+      onUpdateSuperAdminPin={updateSuperAdminPin}
+      onAddRegistration={addRegistration}
+      onUpdateRegistration={updateRegistrationDetails}
+      onBulkImport={(inputs) => bulkImportRegistrations(inputs, registrations)}
+      onDeleteRegistration={deleteRegistration}
+      onResetCheckIn={resetRegistrationCheckIn}
+      onRegenerateQr={regenerateRegistrationQr}
+      onUpdateEmailStatus={updateEmailStatus}
+      onCreateMember={(params) =>
+        createTeamMember({
+          name: params.name,
+          domain: params.domain,
+          existingMembers: members,
+        })
+      }
+      onUpdateMember={updateTeamMember}
+      onDeleteMember={deleteTeamMember}
+    />
   );
 }
