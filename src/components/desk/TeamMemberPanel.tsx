@@ -370,7 +370,7 @@ export function TeamMemberPanel({
                   value={manualInput}
                   onChange={(e) => setManualInput(e.target.value)}
                   placeholder="QR value, Pass ID, email, or phone"
-                  className="w-full px-3 py-2 text-sm font-mono bg-white border border-zinc-300 rounded-md focus:outline-none focus:ring-2 focus:ring-zinc-900"
+                 className="w-full px-3 py-2 text-sm font-mono bg-white border border-zinc-300 rounded-md hover:border-zinc-400 focus:border-[#2E4A3F] focus:bg-[#FCF9F4] focus:shadow-[0_0_0_3px_rgba(46,74,63,0.18)] focus:outline-none transition-all duration-150"
                 />
                 <button
                   type="submit"
