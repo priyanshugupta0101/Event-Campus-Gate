@@ -28,9 +28,8 @@ interface Ripple {
   y: number;
 }
 
-const TEXTURE_URL = '/assets/bg-texture.jpg';
-const LOGO_URL = '/assets/esummit-logo.jpeg';
-
+const TEXTURE_URL = '/assets/aistudio/bg-texture.jpg.jpg';
+const LOGO_URL = '/assets/aistudio/esummit-logo.jpeg.jpeg';
 const SUMMIT_ELEMENTS = [
   { Icon: Lightbulb, top: '9%', left: '6%', size: 38, rotate: -10 },
   { Icon: Target, top: '7%', left: '28%', size: 34, rotate: 0 },
