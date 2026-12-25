@@ -406,7 +406,7 @@ export function SuperAdminPanel({
   );
 
   return (
-    <div className="min-h-screen bg-[#FAFAFA] flex">
+    <div className="min-h-screen bg-transparent flex">
       <aside className="hidden lg:block w-56 shrink-0 bg-white border-r border-zinc-200 sticky top-0 h-screen">
         {SidebarContent}
       </aside>
