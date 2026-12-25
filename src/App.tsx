@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { Analytics } from '@vercel/analytics/react';
 import {
   clearWorkspaceToken,
   connectGoogleWorkspace,
@@ -237,7 +236,6 @@ export default function App() {
             </button>
           </div>
         </div>
-        <Analytics />
       </>
     );
   }
@@ -250,7 +248,6 @@ export default function App() {
           isCloudMode={isFirebaseConfigured}
           onSubmitPin={handlePinLogin}
         />
-        <Analytics />
       </>
     );
   }
@@ -273,7 +270,6 @@ export default function App() {
           }
           onSignOut={() => setSession(null)}
         />
-        <Analytics />
       </>
     );
   }
@@ -314,7 +310,6 @@ export default function App() {
         onUpdateMember={updateTeamMember}
         onDeleteMember={deleteTeamMember}
       />
-      <Analytics />
     </>
   );
 }
