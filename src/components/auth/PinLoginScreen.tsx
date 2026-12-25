@@ -92,7 +92,7 @@ export function PinLoginScreen({ settings, onSubmitPin }: PinLoginScreenProps) {
   const keypadDigits = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
 
   return (
-    <div className="min-h-screen bg-[#FAFAFA] flex flex-col">
+    <div className="min-h-screen bg-transparent flex flex-col">
       <header className="h-14 px-6 border-b border-zinc-200 bg-white flex items-center">
         <div className="flex items-center gap-2.5 min-w-0">
           {settings.logoDataUrl ? (

@@ -25,21 +25,34 @@ function playTone(
 ) {
   const ctx = getAudioContext();
   if (!ctx) return;
-
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();
   osc.type = type;
   osc.frequency.setValueAtTime(freq, ctx.currentTime + startOffset);
-
   gain.gain.setValueAtTime(0.001, ctx.currentTime + startOffset);
-  gain.gain.exponentialRampToValueAtTime(gainLevel, ctx.currentTime + startOffset + 0.015);
+  gain.gain.exponentialRampToValueAtTime(gainLevel, ctx.currentTime + startOffset + 0.012);
   gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + startOffset + duration);
-
   osc.connect(gain);
   gain.connect(ctx.destination);
-
   osc.start(ctx.currentTime + startOffset);
   osc.stop(ctx.currentTime + startOffset + duration + 0.02);
+}
+
+export function playKeyTap(): void {
+  try {
+    playTone(210, 0, 0.032, 'triangle', 0.045);
+    playTone(420, 0, 0.018, 'sine', 0.02);
+  } catch {
+    // Audio playback optional
+  }
+}
+
+export function playSoftPress(): void {
+  try {
+    playTone(175, 0, 0.028, 'sine', 0.032);
+  } catch {
+    // Audio playback optional
+  }
 }
 
 export function playSuccessChime(): void {

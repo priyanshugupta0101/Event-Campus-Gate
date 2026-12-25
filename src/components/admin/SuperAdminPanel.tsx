@@ -406,7 +406,7 @@ export function SuperAdminPanel({
   );
 
   return (
-    <div className="min-h-screen bg-[#FAFAFA] flex">
+    <div className="min-h-screen bg-transparent flex">
       <aside className="hidden lg:block w-56 shrink-0 bg-white border-r border-zinc-200 sticky top-0 h-screen">
         {SidebarContent}
       </aside>
@@ -499,7 +499,7 @@ export function SuperAdminPanel({
             <div className="space-y-6">
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <h1 className="text-xl font-bold tracking-tight text-zinc-900">
-                  Overview &amp; Report
+                  Overview
                 </h1>
                 <button
                   type="button"

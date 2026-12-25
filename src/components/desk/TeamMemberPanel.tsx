@@ -240,7 +240,7 @@ export function TeamMemberPanel({
     logScope === 'mine' ? checkIns.filter((c) => c.memberId === member.id) : checkIns;
 
   return (
-    <div className="min-h-screen bg-[#FAFAFA] flex flex-col">
+    <div className="min-h-screen bg-transparent flex flex-col">
       <header className="h-14 px-4 sm:px-6 bg-white border-b border-zinc-200 flex items-center justify-between gap-8">
         <div className="flex items-center gap-2.5 min-w-0">
           {settings.logoDataUrl ? (
@@ -370,7 +370,7 @@ export function TeamMemberPanel({
                   value={manualInput}
                   onChange={(e) => setManualInput(e.target.value)}
                   placeholder="QR value, Pass ID, email, or phone"
-                  className="w-full px-3 py-2 text-sm font-mono bg-white border border-zinc-300 rounded-md focus:outline-none focus:ring-2 focus:ring-zinc-900"
+                 className="w-full px-3 py-2 text-sm font-mono bg-white border border-zinc-300 rounded-md hover:border-zinc-400 focus:border-[#2E4A3F] focus:bg-[#FCF9F4] focus:shadow-[0_0_0_3px_rgba(46,74,63,0.18)] focus:outline-none transition-all duration-150"
                 />
                 <button
                   type="submit"

@@ -222,19 +222,21 @@ export default function App() {
 
   if (dataError) {
     return (
-      <div className="min-h-screen bg-[#F7F8FA] flex items-center justify-center p-6">
-        <div className="max-w-md bg-white border border-slate-200 rounded-xl p-6 space-y-3 text-center">
-          <h1 className="text-lg font-bold text-slate-900">Database Connection Error</h1>
-          <p className="text-xs text-slate-600 leading-relaxed">{dataError}</p>
-          <button
-            type="button"
-            onClick={() => window.location.reload()}
-            className="px-4 py-2 text-xs font-medium text-white bg-blue-700 rounded-lg hover:bg-blue-800 cursor-pointer"
-          >
-            Reload App
-          </button>
+      <>
+        <div className="min-h-screen bg-transparent flex items-center justify-center p-6">
+          <div className="max-w-md bg-white border border-slate-200 rounded-xl p-6 space-y-3 text-center">
+            <h1 className="text-lg font-bold text-slate-900">Database Connection Error</h1>
+            <p className="text-xs text-slate-600 leading-relaxed">{dataError}</p>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="px-4 py-2 text-xs font-medium text-white bg-blue-700 rounded-lg hover:bg-blue-800 cursor-pointer"
+            >
+              Reload App
+            </button>
+          </div>
         </div>
-      </div>
+      </>
     );
   }
 
