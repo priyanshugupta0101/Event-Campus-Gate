@@ -240,7 +240,7 @@ export function TeamMemberPanel({
     logScope === 'mine' ? checkIns.filter((c) => c.memberId === member.id) : checkIns;
 
   return (
-    <div className="min-h-screen bg-[#FAFAFA] flex flex-col">
+    <div className="min-h-screen bg-transparent flex flex-col">
       <header className="h-14 px-4 sm:px-6 bg-white border-b border-zinc-200 flex items-center justify-between gap-8">
         <div className="flex items-center gap-2.5 min-w-0">
           {settings.logoDataUrl ? (
