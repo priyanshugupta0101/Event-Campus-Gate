@@ -100,8 +100,8 @@ export async function sendStampPassViaGmail(params: {
     `<div style="font-family:Arial,sans-serif;color:#0f172a;max-width:520px;margin:0 auto;padding:24px;background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;">`,
     `<h2 style="margin:0 0 12px;font-size:20px;color:#0f172a;">${escapeHtml(eventName)} — QR Pass</h2>`,
     `<p style="font-size:14px;line-height:1.6;color:#334155;margin:0 0 18px;">${htmlMessage}</p>`,
-    `<div style="text-align:center;padding:16px;background:#ffffff;border:1px solid #e2e8f0;border-radius:10px;margin-bottom:18px;">`,
-    `<img src="cid:esummit-qr-stamp" alt="QR code for ${escapeHtml(recipient.name)}" style="width:220px;height:auto;display:inline-block;" />`,
+    `<div style="text-align:center;margin-bottom:20px;">`,
+    `<img src="cid:esummit-qr-stamp" alt="QR pass for ${escapeHtml(recipient.name)}" style="width:100%;max-width:340px;height:auto;display:block;margin:0 auto;border-radius:12px;border:1px solid #e2e8f0;" />`,
     `</div>`,
     `<table style="width:100%;border-collapse:collapse;font-size:13px;color:#334155;">`,
     `<tr><td style="padding:6px 0;color:#64748b;">Pass ID</td><td style="padding:6px 0;font-family:monospace;font-weight:700;text-align:right;">${escapeHtml(recipient.passId)}</td></tr>`,
@@ -112,13 +112,13 @@ export async function sendStampPassViaGmail(params: {
       ? `<tr><td style="padding:6px 0;color:#64748b;">Phone</td><td style="padding:6px 0;font-family:monospace;text-align:right;">${escapeHtml(recipient.phone)}</td></tr>`
       : '',
     `</table>`,
-    `<p style="margin:18px 0 0;font-size:12px;color:#64748b;">Your QR code is also attached as a PNG file so you can open it easily at the registration desk.</p>`,
+    `<p style="margin:18px 0 0;font-size:12px;color:#64748b;">Your personalized QR pass is shown above and attached as a PNG image file so you can save it and show it at the entry gate.</p>`,
     `</div>`,
   ].join('');
 
   const pngBase64 = qrDataUrl.slice('data:image/png;base64,'.length);
   const wrappedPng = wrapBase64(pngBase64);
-  const safeFileName = `${(recipient.passId || 'esummit-pass').replace(/[^a-zA-Z0-9_-]/g, '')}-qr.png`;
+  const safeFileName = `${(recipient.passId || 'esummit-pass').replace(/[^a-zA-Z0-9_-]/g, '')}-qr-pass.png`;
   const uid = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
   const boundaryMixed = `es_mix_${uid}`;
   const boundaryRelated = `es_rel_${uid}`;

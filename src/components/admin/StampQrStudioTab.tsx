@@ -5,6 +5,7 @@ import {
   downloadDataUrl,
   printStampGridSheet,
   renderQrStampDataUrl,
+  type QrRenderVariant,
 } from '../../utils/qrStamp';
 
 interface StampQrStudioTabProps {
@@ -22,6 +23,7 @@ export function StampQrStudioTab({
   onRegenerateQr,
 }: StampQrStudioTabProps) {
   const [selectedId, setSelectedId] = useState(initialSelectedId || registrations[0]?.id || '');
+  const [variant, setVariant] = useState<QrRenderVariant>('template');
   const [includeLabel, setIncludeLabel] = useState(true);
   const [qrDraft, setQrDraft] = useState('');
   const [previewUrl, setPreviewUrl] = useState('');
@@ -43,15 +45,15 @@ export function StampQrStudioTab({
   const realReg = registrations.find((r) => r.id === selectedId) || null;
   const activeReg: Registration = realReg || {
     id: 'preview',
-    passId: 'ES-2026-0001',
-    name: 'Sample Attendee',
+    passId: 'ES-2027-0001',
+    name: 'Sample Name',
     phone: '+91 98765 43210',
     email: 'attendee@college.edu',
     purpose: 'Event Entry',
-    passType: 'Delegate',
-    organization: 'e-Summit',
+    passType: 'Attendee',
+    organization: 'TCET e-Summit',
     source: 'manual',
-    qrPayload: 'ES-2026-0001',
+    qrPayload: 'ES-2027-0001',
     qrGeneratedAt: '',
     emailSentAt: '',
     emailStatus: 'pending',
@@ -89,6 +91,7 @@ export function StampQrStudioTab({
       registration: previewReg,
       settings,
       includeLabel,
+      variant,
     })
       .then((url) => {
         if (active) setPreviewUrl(url);
@@ -99,7 +102,7 @@ export function StampQrStudioTab({
     return () => {
       active = false;
     };
-  }, [activeReg, effectiveQrValue, includeLabel, settings]);
+  }, [activeReg, effectiveQrValue, includeLabel, settings, variant]);
 
   const handleSaveQrValue = async () => {
     if (!realReg) return;
@@ -145,16 +148,17 @@ export function StampQrStudioTab({
       registration: previewReg,
       settings,
       includeLabel,
+      variant,
     });
     const safeName = (activeReg.passId || 'attendee').replace(/[^a-zA-Z0-9_-]/g, '');
-    downloadDataUrl(url, `${safeName}-qr.png`);
+    downloadDataUrl(url, variant === 'template' ? `${safeName}-qr-pass.png` : `${safeName}-qr.png`);
   };
 
   const handlePrintGrid = async () => {
     if (registrations.length === 0) return;
     setPrinting(true);
     try {
-      await printStampGridSheet({ registrations, settings });
+      await printStampGridSheet({ registrations, settings, variant });
     } finally {
       setPrinting(false);
     }
@@ -164,9 +168,9 @@ export function StampQrStudioTab({
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-zinc-200 pb-4">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-zinc-900">QR Codes</h1>
+          <h1 className="text-xl font-bold tracking-tight text-zinc-900">QR Passes</h1>
           <p className="text-xs text-zinc-500 mt-0.5">
-            Plain black-and-white QR codes. Imported QR values are kept verbatim for desk scanning.
+            Emails send the official pass template automatically with each attendee&apos;s own scannable QR code.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -177,7 +181,7 @@ export function StampQrStudioTab({
             className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-zinc-700 bg-white border border-zinc-300 rounded-md hover:bg-zinc-50 cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
           >
             <Printer className="w-3.5 h-3.5" />
-            {printing ? 'Preparing Sheet...' : `Print QR Grid (${registrations.length})`}
+            {printing ? 'Preparing Sheet...' : `Print Sheet (${registrations.length})`}
           </button>
           <button
             type="button"
@@ -218,6 +222,30 @@ export function StampQrStudioTab({
                 })
               )}
             </select>
+          </div>
+
+          <div className="pt-4 border-t border-zinc-200 space-y-2">
+            <span className="block text-xs font-medium text-zinc-700">Format</span>
+            <div className="inline-flex items-center gap-1 p-1 bg-zinc-100 rounded-md border border-zinc-200">
+              <button
+                type="button"
+                onClick={() => setVariant('template')}
+                className={`px-3 py-1.5 text-xs font-medium rounded cursor-pointer whitespace-nowrap shrink-0 ${
+                  variant === 'template' ? 'bg-white text-zinc-900 shadow-xs' : 'text-zinc-600'
+                }`}
+              >
+                Pass Template
+              </button>
+              <button
+                type="button"
+                onClick={() => setVariant('plain')}
+                className={`px-3 py-1.5 text-xs font-medium rounded cursor-pointer whitespace-nowrap shrink-0 ${
+                  variant === 'plain' ? 'bg-white text-zinc-900 shadow-xs' : 'text-zinc-600'
+                }`}
+              >
+                Plain QR Only
+              </button>
+            </div>
           </div>
 
           <div className="pt-4 border-t border-zinc-200 space-y-2.5">
@@ -266,17 +294,19 @@ export function StampQrStudioTab({
             )}
           </div>
 
-          <div className="pt-4 border-t border-zinc-200">
-            <label className="inline-flex items-center gap-2 text-xs font-medium text-zinc-700 cursor-pointer select-none">
-              <input
-                type="checkbox"
-                checked={includeLabel}
-                onChange={(e) => setIncludeLabel(e.target.checked)}
-                className="accent-zinc-900 rounded cursor-pointer"
-              />
-              Show attendee name &amp; Pass ID under QR
-            </label>
-          </div>
+          {variant === 'plain' && (
+            <div className="pt-4 border-t border-zinc-200">
+              <label className="inline-flex items-center gap-2 text-xs font-medium text-zinc-700 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={includeLabel}
+                  onChange={(e) => setIncludeLabel(e.target.checked)}
+                  className="accent-zinc-900 rounded cursor-pointer"
+                />
+                Show attendee name &amp; Pass ID under QR
+              </label>
+            </div>
+          )}
 
           {statusMsg && <p className="text-xs font-medium text-emerald-700">{statusMsg}</p>}
           {errorMsg && <p className="text-xs font-medium text-red-700">{errorMsg}</p>}
@@ -284,20 +314,22 @@ export function StampQrStudioTab({
 
         <section className="lg:col-span-5 bg-white border border-zinc-200 rounded-lg p-6 flex flex-col items-center space-y-4">
           <div className="w-full flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-zinc-900">QR Preview</h2>
+            <h2 className="text-sm font-semibold text-zinc-900">
+              {variant === 'template' ? 'Email & Pass Preview' : 'Plain QR Preview'}
+            </h2>
             <span className="text-xs text-zinc-500 font-mono">PNG</span>
           </div>
 
-          <div className="w-full max-w-[260px] bg-white border border-zinc-200 rounded-md p-3 flex items-center justify-center">
+          <div className="w-full max-w-[290px] bg-white border border-zinc-200 rounded-md p-2 flex items-center justify-center">
             {previewUrl ? (
               <img
                 src={previewUrl}
-                alt={`QR code preview for ${activeReg.name}`}
+                alt={`QR pass preview for ${activeReg.name}`}
                 referrerPolicy="no-referrer"
-                className="w-full h-auto"
+                className="w-full h-auto rounded"
               />
             ) : (
-              <div className="py-20 text-xs text-zinc-400">Generating QR code...</div>
+              <div className="py-24 text-xs text-zinc-400">Generating QR pass...</div>
             )}
           </div>
         </section>

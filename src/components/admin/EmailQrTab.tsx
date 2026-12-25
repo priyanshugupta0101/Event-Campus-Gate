@@ -98,7 +98,11 @@ export function EmailQrTab({
         const reg = targets[i];
         setProgressText(`Sending ${i + 1} of ${targets.length} to ${reg.email}...`);
         try {
-          const qrDataUrl = await renderQrStampDataUrl({ registration: reg, settings });
+          const qrDataUrl = await renderQrStampDataUrl({
+            registration: reg,
+            settings,
+            variant: 'template',
+          });
           await sendStampPassViaGmail({
             accessToken: googleToken,
             fromEmail: googleEmail,
@@ -143,7 +147,7 @@ export function EmailQrTab({
         <div>
           <h1 className="text-xl font-bold tracking-tight text-zinc-900">Email QR Passes</h1>
           <p className="text-xs text-zinc-500 mt-0.5">
-            Each attendee receives their own unique QR code and registration details.
+            Each attendee receives their own personalized QR pass card (embedded in email and attached as a PNG).
           </p>
         </div>
         <button
@@ -376,7 +380,7 @@ export function EmailQrTab({
           title="Send QR passes?"
           description={`Send ${pendingConfirm.length} individual email${
             pendingConfirm.length === 1 ? '' : 's'
-          } (each with their own QR code) from ${googleEmail}?`}
+          } (each with their personalized QR pass card) from ${googleEmail}?`}
           confirmLabel={`Send ${pendingConfirm.length} Email${pendingConfirm.length === 1 ? '' : 's'}`}
           onConfirm={() => void executeSendViaGmail(pendingConfirm)}
           onCancel={() => setPendingConfirm(null)}
