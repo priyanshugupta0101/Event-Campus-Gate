@@ -190,7 +190,7 @@ export const ESUMMIT_LIMITS = {
 } as const;
 
 export const DEFAULT_EVENT_SETTINGS: EventSettings = {
-  eventName: 'e-Summit 2026',
+  eventName: 'E-Summit 2027',
   eventDate: '',
   venue: '',
   sheetLink: '',
