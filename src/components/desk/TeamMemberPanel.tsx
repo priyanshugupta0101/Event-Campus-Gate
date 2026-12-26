@@ -8,7 +8,10 @@ import {
   CheckCircle2,
   ImageUp,
   LogOut,
+  QrCode,
+  Search,
   ShieldAlert,
+  SwitchCamera,
   Volume2,
   VolumeX,
   X,
@@ -54,6 +57,7 @@ export function TeamMemberPanel({
   const [manualInput, setManualInput] = useState('');
   const [isScanning, setIsScanning] = useState(false);
   const [popup, setPopup] = useState<ScanPopupOutcome | null>(null);
+  const [lastOutcome, setLastOutcome] = useState<ScanPopupOutcome | null>(null);
   const [logScope, setLogScope] = useState<'mine' | 'all'>('mine');
 
   const stopCamera = useCallback(() => {
@@ -83,6 +87,7 @@ export function TeamMemberPanel({
       try {
         const outcome = await onScanQr(trimmed);
         setPopup(outcome);
+        setLastOutcome(outcome);
         if (soundEnabled) {
           if (outcome.status === 'checked_in' || outcome.status === 'new_from_qr') {
             playSuccessChime();
@@ -237,6 +242,15 @@ export function TeamMemberPanel({
     (r) => r.checkedIn && r.checkedInByMemberId === member.id
   ).length;
 
+  const switchToNextCamera = () => {
+    if (devices.length < 2) return;
+    const currentIdx = devices.findIndex((d) => d.deviceId === selectedDeviceId);
+    const nextDevice = devices[(currentIdx + 1) % devices.length];
+    if (!nextDevice) return;
+    setSelectedDeviceId(nextDevice.deviceId);
+    if (cameraActive) void startCamera(nextDevice.deviceId);
+  };
+
   const visibleLogs =
     logScope === 'mine' ? checkIns.filter((c) => c.memberId === member.id) : checkIns;
 
@@ -267,115 +281,253 @@ export function TeamMemberPanel({
 
       <main className="w-full max-w-5xl mx-auto px-4 sm:px-6 py-6 space-y-6 flex-1">
         {/* TOP: Focused QR Scanner */}
-        <section className="bg-white border border-zinc-200 rounded-lg overflow-hidden">
-          <div className="px-5 py-3.5 border-b border-zinc-200 flex items-center justify-between gap-4">
-            <h1 className="text-sm font-semibold text-zinc-900">QR Scanner</h1>
-            <div className="flex items-center gap-2">
+        <section className="paper-card rounded-xl overflow-hidden">
+          <div className="px-5 py-3.5 border-b border-zinc-200 flex items-center justify-between gap-3 bg-[#FAF6EF]">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-8 h-8 rounded-lg bg-[#2E4A3F] text-[#FAF6EF] flex items-center justify-center shrink-0">
+                <QrCode className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <h1 className="text-sm font-semibold text-zinc-900 leading-tight truncate">
+                  Gate QR Scanner
+                </h1>
+                <p className="text-[11px] text-zinc-500 leading-tight truncate">
+                  {cameraActive ? 'Camera active · Align pass inside frame' : 'Ready to scan or search passes'}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
               {devices.length > 1 && (
-                <select
-                  aria-label="Select camera"
-                  value={selectedDeviceId}
-                  onChange={(e) => {
-                    const id = e.target.value;
-                    setSelectedDeviceId(id);
-                    if (cameraActive) void startCamera(id);
-                  }}
-                  className="px-2.5 py-1.5 text-xs bg-white border border-zinc-300 rounded-md text-zinc-700 max-w-[160px] truncate"
+                <button
+                  type="button"
+                  onClick={switchToNextCamera}
+                  aria-label="Switch camera"
+                  title="Switch camera"
+                  className="tactile-key h-9 px-3 rounded-lg inline-flex items-center gap-1.5 text-xs font-medium text-zinc-700 cursor-pointer whitespace-nowrap"
                 >
-                  {devices.map((d, idx) => (
-                    <option key={d.deviceId} value={d.deviceId}>
-                      {d.label || `Camera ${idx + 1}`}
-                    </option>
-                  ))}
-                </select>
+                  <SwitchCamera className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Flip</span>
+                </button>
               )}
-              <label className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-zinc-700 bg-white border border-zinc-300 rounded-md hover:bg-zinc-50 cursor-pointer whitespace-nowrap shrink-0">
-                <ImageUp className="w-3.5 h-3.5" />
-                Upload QR
-                <input type="file" accept="image/*" onChange={handleImageUpload} className="sr-only" />
-              </label>
               <button
                 type="button"
                 onClick={() => setSoundEnabled((s) => !s)}
                 aria-label={soundEnabled ? 'Mute sound' : 'Enable sound'}
-                className="p-1.5 text-zinc-600 bg-white border border-zinc-300 rounded-md hover:bg-zinc-50 cursor-pointer"
+                title={soundEnabled ? 'Mute chime' : 'Enable chime'}
+                className={`tactile-key h-9 w-9 rounded-lg flex items-center justify-center cursor-pointer ${
+                  soundEnabled ? 'text-[#2E4A3F]' : 'text-zinc-400'
+                }`}
               >
                 {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
               </button>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12">
-            <div className="lg:col-span-7 bg-zinc-950 relative aspect-[16/10] max-h-[340px] w-full flex items-center justify-center overflow-hidden">
-              <video
-                ref={videoRef}
-                playsInline
-                muted
-                className={`w-full h-full object-cover ${cameraActive ? 'block' : 'hidden'}`}
-              />
-              <canvas ref={canvasRef} className="hidden" />
+          <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
+            {/* LEFT: Camera Viewfinder */}
+            <div className="lg:col-span-7 flex flex-col bg-[#1F1C18]">
+              <div className="relative aspect-[4/3] sm:aspect-[16/10] min-h-[260px] max-h-[380px] w-full flex items-center justify-center overflow-hidden bg-[#171512]">
+                <video
+                  ref={videoRef}
+                  playsInline
+                  muted
+                  className={`w-full h-full object-cover ${cameraActive ? 'block' : 'hidden'}`}
+                />
+                <canvas ref={canvasRef} className="hidden" />
 
-              {cameraActive ? (
-                <>
-                  <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                    <div className="w-44 h-44 sm:w-52 sm:h-52 border-2 border-white/90 rounded-lg shadow-[0_0_0_9999px_rgba(9,9,11,0.45)]" />
+                {cameraActive ? (
+                  <>
+                    {/* Dimmed surrounding scrim with precision corner brackets */}
+                    <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-6">
+                      <div className="relative w-48 h-48 sm:w-56 sm:h-56 shadow-[0_0_0_9999px_rgba(23,21,18,0.52)] rounded-2xl overflow-hidden">
+                        {/* Corner brackets */}
+                        <span className="absolute top-0 left-0 w-7 h-7 border-t-[3px] border-l-[3px] border-[#FAF6EF] rounded-tl-xl" />
+                        <span className="absolute top-0 right-0 w-7 h-7 border-t-[3px] border-r-[3px] border-[#FAF6EF] rounded-tr-xl" />
+                        <span className="absolute bottom-0 left-0 w-7 h-7 border-b-[3px] border-l-[3px] border-[#FAF6EF] rounded-bl-xl" />
+                        <span className="absolute bottom-0 right-0 w-7 h-7 border-b-[3px] border-r-[3px] border-[#FAF6EF] rounded-br-xl" />
+
+                        {/* Smooth scan sweep line */}
+                        <div className="absolute inset-x-3 top-2 bottom-2 overflow-hidden">
+                          <div className="animate-qr-scan h-full w-full flex flex-col justify-start">
+                            <div className="h-[2px] w-full bg-gradient-to-r from-transparent via-[#7DD3B0] to-transparent shadow-[0_0_12px_rgba(125,211,176,0.9)]" />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="pointer-events-none absolute bottom-3 inset-x-0 flex justify-center">
+                      <span className="px-3 py-1 rounded-md bg-[#171512]/80 text-[#FAF6EF] text-[11px] font-medium tracking-tight">
+                        Hold attendee QR pass steady in the frame
+                      </span>
+                    </div>
+                  </>
+                ) : (
+                  <div className="px-6 py-8 flex flex-col items-center text-center max-w-xs space-y-4">
+                    {/* Idle viewfinder graphic */}
+                    <div className="relative w-24 h-24 rounded-2xl border border-[#FAF6EF]/15 bg-[#FAF6EF]/[0.04] flex items-center justify-center">
+                      <span className="absolute -top-0.5 -left-0.5 w-4 h-4 border-t-2 border-l-2 border-[#7DD3B0] rounded-tl-lg" />
+                      <span className="absolute -top-0.5 -right-0.5 w-4 h-4 border-t-2 border-r-2 border-[#7DD3B0] rounded-tr-lg" />
+                      <span className="absolute -bottom-0.5 -left-0.5 w-4 h-4 border-b-2 border-l-2 border-[#7DD3B0] rounded-bl-lg" />
+                      <span className="absolute -bottom-0.5 -right-0.5 w-4 h-4 border-b-2 border-r-2 border-[#7DD3B0] rounded-br-lg" />
+                      <QrCode className="w-10 h-10 text-[#FAF6EF]/75" strokeWidth={1.5} />
+                    </div>
+                    <div className="space-y-1">
+                      <p className="text-sm font-semibold text-[#FAF6EF]">Camera is paused</p>
+                      <p className="text-xs text-[#C7BBA6] leading-relaxed">
+                        Start the camera to scan E-Summit or Concept QR passes automatically.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => void startCamera(selectedDeviceId || undefined)}
+                      className="tactile-forest h-11 px-5 rounded-lg inline-flex items-center gap-2 text-xs font-semibold cursor-pointer whitespace-nowrap"
+                    >
+                      <Camera className="w-4 h-4" />
+                      Start Camera
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    onClick={stopCamera}
-                    className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-zinc-900/90 border border-white/20 rounded-md hover:bg-zinc-800 cursor-pointer"
+                )}
+              </div>
+
+              {/* Camera Action Bar */}
+              <div className="px-4 py-3 bg-[#26221D] border-t border-[#FAF6EF]/10 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 flex-1 min-w-[200px]">
+                  {cameraActive ? (
+                    <button
+                      type="button"
+                      onClick={stopCamera}
+                      className="h-10 px-4 rounded-lg inline-flex items-center gap-2 text-xs font-medium text-[#FAF6EF] bg-[#3A332B] border border-[#FAF6EF]/15 hover:bg-[#494036] cursor-pointer whitespace-nowrap"
+                    >
+                      <CameraOff className="w-3.5 h-3.5" />
+                      Stop Camera
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => void startCamera(selectedDeviceId || undefined)}
+                      className="h-10 px-4 rounded-lg inline-flex items-center gap-2 text-xs font-medium text-[#FAF6EF] bg-[#2E4A3F] border border-[#426658] hover:bg-[#253D34] cursor-pointer whitespace-nowrap"
+                    >
+                      <Camera className="w-3.5 h-3.5" />
+                      Start Camera
+                    </button>
+                  )}
+
+                  <label className="h-10 px-3.5 rounded-lg inline-flex items-center gap-2 text-xs font-medium text-[#EAE2D3] bg-[#332E27] border border-[#FAF6EF]/12 hover:bg-[#3F382F] cursor-pointer whitespace-nowrap">
+                    <ImageUp className="w-3.5 h-3.5" />
+                    Upload QR
+                    <input type="file" accept="image/*" onChange={handleImageUpload} className="sr-only" />
+                  </label>
+                </div>
+
+                {devices.length > 1 && (
+                  <select
+                    aria-label="Select camera"
+                    value={selectedDeviceId}
+                    onChange={(e) => {
+                      const id = e.target.value;
+                      setSelectedDeviceId(id);
+                      if (cameraActive) void startCamera(id);
+                    }}
+                    className="h-10 pl-3 pr-8 text-xs font-medium rounded-lg border border-[#C7BBA6] bg-[#FAF6EF] text-zinc-900 max-w-[170px] truncate cursor-pointer"
                   >
-                    <CameraOff className="w-3.5 h-3.5" />
-                    Stop
-                  </button>
-                </>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => void startCamera(selectedDeviceId || undefined)}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-medium text-zinc-900 bg-white rounded-md hover:bg-zinc-100 cursor-pointer"
-                >
-                  <Camera className="w-4 h-4" />
-                  Start Camera
-                </button>
-              )}
+                    {devices.map((d, idx) => (
+                      <option key={d.deviceId} value={d.deviceId}>
+                        {d.label || `Camera ${idx + 1}`}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </div>
             </div>
 
-            <div className="lg:col-span-5 p-5 flex flex-col justify-between gap-4 border-t lg:border-t-0 lg:border-l border-zinc-200 bg-white">
-              <form onSubmit={(e) => void handleManualSubmit(e)} className="space-y-3">
-                <label
-                  htmlFor="desk-manual-input"
-                  className="block text-xs font-medium text-zinc-700"
-                >
-                  Scan or Enter Code
-                </label>
-                <input
-                  id="desk-manual-input"
-                  type="text"
-                  value={manualInput}
-                  onChange={(e) => setManualInput(e.target.value)}
-                  placeholder="QR value, Pass ID, email, or phone"
-                 className="w-full px-3 py-2 text-sm font-mono bg-white border border-zinc-300 rounded-md hover:border-zinc-400 focus:border-[#2E4A3F] focus:bg-[#FCF9F4] focus:shadow-[0_0_0_3px_rgba(46,74,63,0.18)] focus:outline-none transition-all duration-150"
-                />
+            {/* RIGHT: Manual Lookup & Instant Readout */}
+            <div className="lg:col-span-5 p-5 sm:p-6 flex flex-col justify-between gap-5 border-t lg:border-t-0 lg:border-l border-zinc-200 bg-[#FAF6EF]">
+              <form onSubmit={(e) => void handleManualSubmit(e)} className="space-y-3.5">
+                <div>
+                  <label
+                    htmlFor="desk-manual-input"
+                    className="block text-sm font-semibold text-zinc-900"
+                  >
+                    Manual Check-In
+                  </label>
+                  <p className="text-xs text-zinc-500 mt-0.5">
+                    Enter a Pass ID, QR code value, email, or phone number.
+                  </p>
+                </div>
+
+                <div className="relative">
+                  <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    id="desk-manual-input"
+                    type="text"
+                    value={manualInput}
+                    onChange={(e) => setManualInput(e.target.value)}
+                    placeholder="ES-2027-0001 or email"
+                    className="w-full h-11 pl-9 pr-3 text-sm font-mono bg-[#FCF9F4] border border-zinc-300 rounded-lg hover:border-zinc-400 focus:border-[#2E4A3F] focus:shadow-[0_0_0_3px_rgba(46,74,63,0.16)] focus:outline-none"
+                  />
+                </div>
+
                 <button
                   type="submit"
                   disabled={isScanning || !manualInput.trim()}
-                  className="w-full py-2.5 text-xs font-medium text-white bg-zinc-900 rounded-md hover:bg-zinc-800 cursor-pointer disabled:opacity-40"
+                  className="tactile-primary w-full h-11 rounded-lg text-xs font-semibold cursor-pointer disabled:opacity-40"
                 >
-                  {isScanning ? 'Checking...' : 'Check In'}
+                  {isScanning ? 'Verifying Pass...' : 'Verify & Check In'}
                 </button>
               </form>
 
               {cameraError && (
-                <div className="flex items-start gap-2 px-3 py-2 text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-md">
+                <div className="flex items-start gap-2.5 px-3.5 py-2.5 text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg">
                   <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                   <span>{cameraError}</span>
                 </div>
               )}
 
-              <div className="pt-3 border-t border-zinc-100 flex items-center justify-between text-xs text-zinc-500">
-                <span>Active Operator</span>
-                <span className="font-medium text-zinc-900">{member.name}</span>
+              {/* Last Scan Quick Readout */}
+              {lastOutcome ? (
+                <div
+                  className={`rounded-lg border px-3.5 py-3 space-y-1 ${
+                    lastOutcome.status === 'checked_in' || lastOutcome.status === 'new_from_qr'
+                      ? 'bg-emerald-50 border-emerald-200'
+                      : lastOutcome.status === 'already_checked_in'
+                        ? 'bg-amber-50 border-amber-200'
+                        : 'bg-red-50 border-red-200'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2 text-[11px] font-medium">
+                    <span
+                      className={
+                        lastOutcome.status === 'checked_in' || lastOutcome.status === 'new_from_qr'
+                          ? 'text-emerald-800'
+                          : lastOutcome.status === 'already_checked_in'
+                            ? 'text-amber-800'
+                            : 'text-red-800'
+                      }
+                    >
+                      Last Scan · {lastOutcome.title}
+                    </span>
+                    <span className="font-mono text-zinc-500">
+                      {lastOutcome.passId || '—'}
+                    </span>
+                  </div>
+                  <p className="text-sm font-semibold text-zinc-900 truncate">
+                    {lastOutcome.attendeeName}
+                  </p>
+                </div>
+              ) : (
+                <div className="rounded-lg border border-dashed border-zinc-300 px-3.5 py-3 text-xs text-zinc-500">
+                  Your most recent scan result will appear here for quick confirmation.
+                </div>
+              )}
+
+              <div className="pt-3 border-t border-zinc-200 flex items-center justify-between text-xs text-zinc-500">
+                <span>Operator</span>
+                <span className="font-medium text-zinc-900">
+                  {member.name}
+                  <span className="mx-1.5 text-zinc-300">·</span>
+                  {member.domain}
+                </span>
               </div>
             </div>
           </div>
@@ -491,44 +643,52 @@ export function TeamMemberPanel({
           aria-modal="true"
           aria-label={popup.title}
         >
-          <div className="bg-white border border-zinc-200 rounded-lg w-full max-w-md overflow-hidden shadow-xl">
-            <div className="px-6 pt-6 pb-4 flex items-start justify-between gap-4">
+          <div className="bg-[#FAF6EF] border border-zinc-200 rounded-xl w-full max-w-md overflow-hidden shadow-2xl">
+            <div
+              className={`px-6 pt-6 pb-4 flex items-start justify-between gap-4 border-b ${
+                popup.status === 'checked_in' || popup.status === 'new_from_qr'
+                  ? 'bg-emerald-50 border-emerald-200'
+                  : popup.status === 'already_checked_in'
+                    ? 'bg-amber-50 border-amber-200'
+                    : 'bg-red-50 border-red-200'
+              }`}
+            >
               <div className="flex items-start gap-3">
                 {popup.status === 'checked_in' || popup.status === 'new_from_qr' ? (
-                  <CheckCircle2 className="w-6 h-6 text-emerald-700 shrink-0 mt-0.5" />
+                  <CheckCircle2 className="w-7 h-7 text-emerald-700 shrink-0 mt-0.5" />
                 ) : popup.status === 'already_checked_in' ? (
-                  <AlertCircle className="w-6 h-6 text-amber-700 shrink-0 mt-0.5" />
+                  <AlertCircle className="w-7 h-7 text-amber-700 shrink-0 mt-0.5" />
                 ) : (
-                  <ShieldAlert className="w-6 h-6 text-red-700 shrink-0 mt-0.5" />
+                  <ShieldAlert className="w-7 h-7 text-red-700 shrink-0 mt-0.5" />
                 )}
                 <div>
                   <p
                     className={`text-xs font-semibold ${
                       popup.status === 'checked_in' || popup.status === 'new_from_qr'
-                        ? 'text-emerald-700'
+                        ? 'text-emerald-800'
                         : popup.status === 'already_checked_in'
-                          ? 'text-amber-700'
-                          : 'text-red-700'
+                          ? 'text-amber-800'
+                          : 'text-red-800'
                     }`}
                   >
                     {popup.title}
                   </p>
                   <h2 className="text-xl font-bold text-zinc-900 mt-0.5">{popup.attendeeName}</h2>
-                  <p className="text-xs text-zinc-600 mt-1">{popup.message}</p>
+                  <p className="text-xs text-zinc-700 mt-1">{popup.message}</p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setPopup(null)}
                 aria-label="Close popup"
-                className="p-1.5 text-zinc-400 hover:text-zinc-900 rounded-md cursor-pointer"
+                className="p-1.5 text-zinc-500 hover:text-zinc-900 rounded-md cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             {popup.status !== 'invalid' && (
-              <div className="mx-6 mb-5 border-t border-b border-zinc-200 divide-y divide-zinc-100 text-xs">
+              <div className="mx-6 my-4 divide-y divide-zinc-200 text-xs">
                 <div className="py-2.5 flex justify-between gap-4">
                   <span className="text-zinc-500">Pass ID</span>
                   <span className="font-mono font-semibold text-zinc-900">{popup.passId}</span>
@@ -556,13 +716,13 @@ export function TeamMemberPanel({
               </div>
             )}
 
-            <div className="px-6 py-4 bg-zinc-50 flex justify-end">
+            <div className="px-6 py-4 bg-[#F3EEE4] border-t border-zinc-200">
               <button
                 type="button"
                 onClick={() => setPopup(null)}
-                className="w-full py-2.5 text-xs font-medium text-white bg-zinc-900 rounded-md hover:bg-zinc-800 cursor-pointer"
+                className="tactile-primary w-full h-11 rounded-lg text-xs font-semibold cursor-pointer"
               >
-                Scan Next
+                Scan Next Guest
               </button>
             </div>
           </div>
