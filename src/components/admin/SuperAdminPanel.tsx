@@ -40,6 +40,7 @@ import {
 } from '../../utils/sheetParser';
 import { generateUniqueFourDigitPin, isValidFourDigitPin } from '../../utils/pinAuth';
 import { compressLogoFile } from '../../utils/qrStamp';
+import { BrandMark } from '../common/BrandMark';
 import { FileImportModal } from './FileImportModal';
 import { RegistrationModal } from './RegistrationModal';
 import { StampQrStudioTab } from './StampQrStudioTab';
@@ -279,7 +280,7 @@ export function SuperAdminPanel({
     try {
       await onSaveSettings({
         ...settings,
-        eventName: eventNameDraft.trim() || 'e-Summit 2026',
+        eventName: eventNameDraft.trim() || 'E-Summit 2027',
         eventDate: eventDateDraft.trim(),
         venue: venueDraft.trim(),
       });
@@ -337,22 +338,8 @@ export function SuperAdminPanel({
 
   const SidebarContent = (
     <div className="flex flex-col h-full">
-      <div className="h-14 px-5 border-b border-zinc-200 flex items-center gap-2.5">
-        {settings.logoDataUrl ? (
-          <img
-            src={settings.logoDataUrl}
-            alt={settings.eventName}
-            referrerPolicy="no-referrer"
-            className="w-7 h-7 rounded object-cover border border-zinc-200 shrink-0"
-          />
-        ) : (
-          <div className="w-7 h-7 rounded bg-zinc-900 text-white font-display font-bold text-xs flex items-center justify-center shrink-0">
-            eS
-          </div>
-        )}
-        <span className="font-display font-bold text-sm text-zinc-900 truncate">
-          {settings.eventName}
-        </span>
+      <div className="h-14 px-5 border-b border-zinc-200 flex items-center">
+        <BrandMark settings={settings} size="sidebar" />
       </div>
 
       <nav className="flex-1 p-3 space-y-0.5 overflow-y-auto" aria-label="Admin sections">
@@ -1028,20 +1015,9 @@ export function SuperAdminPanel({
               >
                 <h2 className="text-sm font-semibold text-zinc-900">Event Details</h2>
 
-                <div className="flex items-center gap-3">
-                  {settings.logoDataUrl ? (
-                    <img
-                      src={settings.logoDataUrl}
-                      alt={settings.eventName}
-                      referrerPolicy="no-referrer"
-                      className="w-11 h-11 rounded object-cover border border-zinc-200"
-                    />
-                  ) : (
-                    <div className="w-11 h-11 rounded bg-zinc-100 border border-zinc-200 flex items-center justify-center font-display font-bold text-zinc-500">
-                      eS
-                    </div>
-                  )}
-                  <label className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-zinc-700 bg-white border border-zinc-300 rounded-md hover:bg-zinc-50 cursor-pointer">
+                <div className="flex flex-wrap items-center gap-4">
+                  <BrandMark settings={settings} size="preview" />
+                  <label className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-zinc-700 bg-white border border-zinc-300 rounded-md hover:bg-zinc-50 cursor-pointer whitespace-nowrap">
                     <ImageUp className="w-3.5 h-3.5" />
                     Upload Logo
                     <input type="file" accept="image/*" onChange={(e) => void handleLogoUpload(e)} className="sr-only" />

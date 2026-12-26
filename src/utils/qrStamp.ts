@@ -58,8 +58,9 @@ export async function compressLogoFile(file: File): Promise<string> {
     el.src = dataUrl;
   });
 
-  const maxSide = 220;
-  const scale = Math.min(1, maxSide / Math.max(img.width || 1, img.height || 1));
+  const maxWidth = 680;
+  const maxHeight = 160;
+  const scale = Math.min(1, maxWidth / (img.width || 1), maxHeight / (img.height || 1));
   const w = Math.max(1, Math.round(img.width * scale));
   const h = Math.max(1, Math.round(img.height * scale));
   const canvas = document.createElement('canvas');

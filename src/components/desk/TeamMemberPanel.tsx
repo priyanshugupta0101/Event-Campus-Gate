@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { BrandMark } from '../common/BrandMark';
 import jsQR from 'jsqr';
 import {
   AlertCircle,
@@ -242,23 +243,7 @@ export function TeamMemberPanel({
   return (
     <div className="min-h-screen bg-transparent flex flex-col">
       <header className="h-14 px-4 sm:px-6 bg-white border-b border-zinc-200 flex items-center justify-between gap-8">
-        <div className="flex items-center gap-2.5 min-w-0">
-          {settings.logoDataUrl ? (
-            <img
-              src={settings.logoDataUrl}
-              alt={settings.eventName}
-              referrerPolicy="no-referrer"
-              className="w-7 h-7 rounded object-cover border border-zinc-200 shrink-0"
-            />
-          ) : (
-            <div className="w-7 h-7 rounded bg-zinc-900 text-white font-display font-bold text-xs flex items-center justify-center shrink-0">
-              eS
-            </div>
-          )}
-          <span className="font-display font-bold text-sm text-zinc-900 whitespace-nowrap truncate">
-            {settings.eventName}
-          </span>
-        </div>
+        <BrandMark settings={settings} size="header" />
 
         <div className="flex items-center gap-4 shrink-0">
           <span className="hidden sm:inline text-xs text-zinc-500 whitespace-nowrap">

@@ -41,6 +41,35 @@ import { SuperAdminPanel } from './components/admin/SuperAdminPanel';
 import { TeamMemberPanel } from './components/desk/TeamMemberPanel';
 
 const AUTH_SESSION_STORAGE_KEY = 'esummit_auth_session_v1';
+const SETTINGS_CACHE_STORAGE_KEY = 'esummit_event_settings_cache_v1';
+
+function loadCachedSettings(): EventSettings {
+  try {
+    const raw = localStorage.getItem(SETTINGS_CACHE_STORAGE_KEY);
+    if (!raw) return DEFAULT_EVENT_SETTINGS;
+    const parsed = JSON.parse(raw) as Partial<EventSettings> | null;
+    if (!parsed || typeof parsed !== 'object') return DEFAULT_EVENT_SETTINGS;
+    return {
+      ...DEFAULT_EVENT_SETTINGS,
+      ...parsed,
+      eventName:
+        typeof parsed.eventName === 'string' && parsed.eventName.trim()
+          ? parsed.eventName
+          : DEFAULT_EVENT_SETTINGS.eventName,
+      logoDataUrl: typeof parsed.logoDataUrl === 'string' ? parsed.logoDataUrl : '',
+    };
+  } catch {
+    return DEFAULT_EVENT_SETTINGS;
+  }
+}
+
+function saveCachedSettings(next: EventSettings): void {
+  try {
+    localStorage.setItem(SETTINGS_CACHE_STORAGE_KEY, JSON.stringify(next));
+  } catch {
+    // Storage quota or unavailable
+  }
+}
 
 function loadSavedSession(): AuthSession | null {
   try {
@@ -74,7 +103,7 @@ function savePersistedSession(next: AuthSession | null): void {
 
 export default function App() {
   const [session, setSessionState] = useState<AuthSession | null>(() => loadSavedSession());
-  const [settings, setSettings] = useState<EventSettings>(DEFAULT_EVENT_SETTINGS);
+  const [settings, setSettings] = useState<EventSettings>(() => loadCachedSettings());
   const [registrations, setRegistrations] = useState<Registration[]>([]);
   const [members, setMembers] = useState<TeamMember[]>([]);
   const [checkIns, setCheckIns] = useState<CheckInRecord[]>([]);
@@ -105,6 +134,7 @@ export default function App() {
     try {
       unsubs.push(
         subscribeEventSettings((next) => {
+          saveCachedSettings(next);
           setSettings(next);
           setSettingsLoaded(true);
         })

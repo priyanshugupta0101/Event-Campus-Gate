@@ -334,7 +334,7 @@ export function subscribeEventSettings(onChange: (settings: EventSettings) => vo
 
 export async function saveEventSettings(next: EventSettings): Promise<void> {
   const payload = {
-    eventName: next.eventName.trim().slice(0, 100) || 'e-Summit 2026',
+    eventName: next.eventName.trim().slice(0, 100) || 'E-Summit 2027',
     eventDate: next.eventDate.trim().slice(0, 40),
     venue: next.venue.trim().slice(0, 120),
     sheetLink: next.sheetLink.trim().slice(0, 500),

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Delete } from 'lucide-react';
 import type { EventSettings } from '../../types/esummit';
+import { BrandMark } from '../common/BrandMark';
 
 export type LoginRoleTab = 'member' | 'super_admin';
 
@@ -94,23 +95,7 @@ export function PinLoginScreen({ settings, onSubmitPin }: PinLoginScreenProps) {
   return (
     <div className="min-h-screen bg-transparent flex flex-col">
       <header className="h-14 px-6 border-b border-zinc-200 bg-white flex items-center">
-        <div className="flex items-center gap-2.5 min-w-0">
-          {settings.logoDataUrl ? (
-            <img
-              src={settings.logoDataUrl}
-              alt={settings.eventName}
-              referrerPolicy="no-referrer"
-              className="w-7 h-7 rounded object-cover border border-zinc-200 shrink-0"
-            />
-          ) : (
-            <div className="w-7 h-7 rounded bg-zinc-900 text-white font-display font-bold text-xs flex items-center justify-center shrink-0">
-              eS
-            </div>
-          )}
-          <span className="font-display font-bold text-sm tracking-tight text-zinc-900 whitespace-nowrap truncate">
-            {settings.eventName}
-          </span>
-        </div>
+        <BrandMark settings={settings} size="header" />
       </header>
 
       <main className="flex-1 flex items-center justify-center px-4 py-10">
