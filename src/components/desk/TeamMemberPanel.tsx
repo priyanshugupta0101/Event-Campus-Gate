@@ -51,6 +51,7 @@ export function TeamMemberPanel({
 
   const [cameraActive, setCameraActive] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
+  const [cameraPermission, setCameraPermission] = useState<'granted' | 'prompt' | 'denied' | 'unknown'>('unknown');
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
   const [selectedDeviceId, setSelectedDeviceId] = useState('');
   const [soundEnabled, setSoundEnabled] = useState(true);
@@ -144,7 +145,7 @@ export function TeamMemberPanel({
       stopCamera();
       setCameraError(null);
       if (!navigator.mediaDevices?.getUserMedia) {
-        setCameraError('Camera unavailable on this device.');
+        setCameraError('Camera is unavailable on this browser. You can use Upload QR or Manual Check-In instead.');
         return;
       }
       try {
@@ -160,6 +161,7 @@ export function TeamMemberPanel({
           videoRef.current.srcObject = stream;
           await videoRef.current.play();
         }
+        setCameraPermission('granted');
         const allDevices = await navigator.mediaDevices.enumerateDevices();
         const inputs = allDevices.filter((d) => d.kind === 'videoinput');
         setDevices(inputs);
@@ -171,14 +173,55 @@ export function TeamMemberPanel({
         setCameraActive(true);
         rafRef.current = requestAnimationFrame(scanFrame);
       } catch (err) {
-        setCameraError(
-          err instanceof Error ? err.message : 'Camera permission denied.'
-        );
+        const name = err instanceof DOMException ? err.name : '';
+        if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
+          setCameraPermission('denied');
+          setCameraError(
+            'Camera access is blocked by your browser. Browsers cannot re-show the popup after Deny — open the site settings (lock or tune icon in the address bar), set Camera to Allow, then click Try Again.'
+          );
+        } else if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
+          setCameraError('No camera was found on this device. Use Upload QR or Manual Check-In instead.');
+        } else if (name === 'NotReadableError' || name === 'TrackStartError') {
+          setCameraError('Camera is already in use by another app or tab. Close it and click Try Again.');
+        } else {
+          setCameraError(
+            err instanceof Error ? err.message : 'Unable to start camera. Check browser permissions and try again.'
+          );
+        }
         stopCamera();
       }
     },
     [scanFrame, stopCamera]
   );
+
+  // Passively inspect permission status without triggering a prompt on page load
+  useEffect(() => {
+    let mounted = true;
+    let statusObj: PermissionStatus | null = null;
+    const checkPermission = async () => {
+      try {
+        if (!navigator.permissions?.query) return;
+        const status = await navigator.permissions.query({ name: 'camera' as PermissionName });
+        if (!mounted) return;
+        statusObj = status;
+        setCameraPermission(status.state);
+        status.onchange = () => {
+          if (!mounted) return;
+          setCameraPermission(status.state);
+          if (status.state === 'granted') {
+            setCameraError(null);
+          }
+        };
+      } catch {
+        // Browser does not support camera permission query API
+      }
+    };
+    void checkPermission();
+    return () => {
+      mounted = false;
+      if (statusObj) statusObj.onchange = null;
+    };
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -373,19 +416,34 @@ export function TeamMemberPanel({
                       <QrCode className="w-10 h-10 text-[#FAF6EF]/75" strokeWidth={1.5} />
                     </div>
                     <div className="space-y-1">
-                      <p className="text-sm font-semibold text-[#FAF6EF]">Camera is paused</p>
+                      <p className="text-sm font-semibold text-[#FAF6EF]">
+                        {cameraPermission === 'denied' ? 'Camera access is blocked' : 'Camera is paused'}
+                      </p>
                       <p className="text-xs text-[#C7BBA6] leading-relaxed">
-                        Start the camera to scan E-Summit or Concept QR passes automatically.
+                        {cameraPermission === 'denied'
+                          ? 'Allow Camera in your browser site settings (lock icon in the address bar), then tap Try Again.'
+                          : cameraPermission === 'granted'
+                            ? 'Permission is already granted — tap Start Camera to scan passes immediately.'
+                            : 'Tap Start Camera and allow camera access to scan E-Summit or Concept QR passes.'}
                       </p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => void startCamera(selectedDeviceId || undefined)}
-                      className="tactile-forest h-11 px-5 rounded-lg inline-flex items-center gap-2 text-xs font-semibold cursor-pointer whitespace-nowrap"
-                    >
-                      <Camera className="w-4 h-4" />
-                      Start Camera
-                    </button>
+                    <div className="flex flex-wrap items-center justify-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => void startCamera(selectedDeviceId || undefined)}
+                        className="tactile-forest h-11 px-5 rounded-lg inline-flex items-center gap-2 text-xs font-semibold cursor-pointer whitespace-nowrap"
+                      >
+                        <Camera className="w-4 h-4" />
+                        {cameraPermission === 'denied' ? 'Try Again' : 'Start Camera'}
+                      </button>
+                      {cameraPermission === 'denied' && (
+                        <label className="h-11 px-4 rounded-lg inline-flex items-center gap-2 text-xs font-medium text-[#FAF6EF] bg-[#332E27] border border-[#FAF6EF]/15 hover:bg-[#3F382F] cursor-pointer whitespace-nowrap">
+                          <ImageUp className="w-4 h-4" />
+                          Upload QR
+                          <input type="file" accept="image/*" onChange={handleImageUpload} className="sr-only" />
+                        </label>
+                      )}
+                    </div>
                   </div>
                 )}
               </div>
@@ -409,7 +467,7 @@ export function TeamMemberPanel({
                       className="h-10 px-4 rounded-lg inline-flex items-center gap-2 text-xs font-medium text-[#FAF6EF] bg-[#2E4A3F] border border-[#426658] hover:bg-[#253D34] cursor-pointer whitespace-nowrap"
                     >
                       <Camera className="w-3.5 h-3.5" />
-                      Start Camera
+                      {cameraPermission === 'denied' ? 'Try Again' : 'Start Camera'}
                     </button>
                   )}
 
@@ -478,9 +536,22 @@ export function TeamMemberPanel({
               </form>
 
               {cameraError && (
-                <div className="flex items-start gap-2.5 px-3.5 py-2.5 text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg">
-                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-                  <span>{cameraError}</span>
+                <div className="flex flex-col gap-2 px-3.5 py-3 text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-lg">
+                  <div className="flex items-start gap-2.5">
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-amber-700" />
+                    <span className="leading-relaxed">{cameraError}</span>
+                  </div>
+                  {cameraPermission === 'denied' && (
+                    <div className="pl-6 flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => void startCamera(selectedDeviceId || undefined)}
+                        className="text-xs font-semibold text-amber-900 underline underline-offset-2 hover:text-zinc-900 cursor-pointer"
+                      >
+                        Check permission again
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
 
