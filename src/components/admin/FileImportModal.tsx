@@ -119,16 +119,16 @@ export function FileImportModal({ googleToken, onClose, onImport }: FileImportMo
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-[1px] flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-[#1B1814]/55 backdrop-blur-[2px] flex items-center justify-center p-4"
       role="dialog"
       aria-modal="true"
       aria-label="Upload existing registered users"
     >
-      <div className="bg-white border border-slate-200 rounded-xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden shadow-xl">
-        <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+      <div className="bg-[#FAF6EF] border border-[#D8CEBB] rounded-xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+        <div className="px-6 py-4 bg-[#FAF6EF] border-b border-zinc-200 flex items-center justify-between">
           <div>
-            <h2 className="text-base font-semibold text-slate-900">Import Existing Users</h2>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <h2 className="text-base font-semibold text-zinc-900">Import Existing Users</h2>
+            <p className="text-xs text-zinc-500 mt-0.5">
               Upload Excel, CSV, TSV, JSON, or paste a Google Sheets / Drive link.
             </p>
           </div>
@@ -136,7 +136,7 @@ export function FileImportModal({ googleToken, onClose, onImport }: FileImportMo
             type="button"
             onClick={onClose}
             aria-label="Close import dialog"
-            className="p-2 text-slate-500 hover:text-slate-900 rounded-lg hover:bg-slate-100 cursor-pointer"
+            className="p-2 text-zinc-500 hover:text-zinc-900 rounded-lg hover:bg-[#ECE5D8] cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -145,7 +145,7 @@ export function FileImportModal({ googleToken, onClose, onImport }: FileImportMo
         <div className="p-6 overflow-y-auto space-y-5 flex-1">
           {!preview ? (
             <>
-              <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg w-fit">
+              <div className="flex items-center gap-1 p-1 bg-[#ECE5D8] border border-[#D8CEBB] rounded-lg w-fit">
                 <button
                   type="button"
                   onClick={() => {
@@ -153,7 +153,9 @@ export function FileImportModal({ googleToken, onClose, onImport }: FileImportMo
                     setError(null);
                   }}
                   className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                    tab === 'file' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+                    tab === 'file'
+                      ? 'bg-[#FAF6EF] text-[#2E4A3F] font-semibold shadow-xs border border-[#D8CEBB]/70'
+                      : 'text-zinc-600 hover:text-zinc-900'
                   }`}
                 >
                   <Upload className="w-3.5 h-3.5" />
@@ -166,7 +168,9 @@ export function FileImportModal({ googleToken, onClose, onImport }: FileImportMo
                     setError(null);
                   }}
                   className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                    tab === 'link' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+                    tab === 'link'
+                      ? 'bg-[#FAF6EF] text-[#2E4A3F] font-semibold shadow-xs border border-[#D8CEBB]/70'
+                      : 'text-zinc-600 hover:text-zinc-900'
                   }`}
                 >
                   <Link2 className="w-3.5 h-3.5" />
@@ -175,12 +179,12 @@ export function FileImportModal({ googleToken, onClose, onImport }: FileImportMo
               </div>
 
               {tab === 'file' ? (
-                <label className="block border border-dashed border-slate-300 rounded-xl p-10 text-center bg-slate-50/70 hover:bg-slate-50 hover:border-blue-600 transition-colors cursor-pointer">
-                  <FileSpreadsheet className="w-8 h-8 mx-auto text-slate-500 mb-3" />
-                  <p className="text-sm font-medium text-slate-900">
+                <label className="block border border-dashed border-[#BFB39C] rounded-xl p-10 text-center bg-[#F3EEE4]/65 hover:bg-[#F3EEE4] hover:border-[#2E4A3F] transition-colors cursor-pointer">
+                  <FileSpreadsheet className="w-8 h-8 mx-auto text-[#2E4A3F] mb-3" />
+                  <p className="text-sm font-medium text-zinc-900">
                     {loading ? 'Reading file...' : 'Click to choose a file'}
                   </p>
-                  <p className="text-xs text-slate-500 mt-1">
+                  <p className="text-xs text-zinc-500 mt-1">
                     Supports .xlsx, .xls, .csv, .tsv, .json, and .txt
                   </p>
                   <input
@@ -193,7 +197,7 @@ export function FileImportModal({ googleToken, onClose, onImport }: FileImportMo
                 </label>
               ) : (
                 <form onSubmit={(e) => void handleFetchLink(e)} className="space-y-3">
-                  <label className="block text-xs font-medium text-slate-700" htmlFor="import-sheet-url">
+                  <label className="block text-xs font-medium text-zinc-700" htmlFor="import-sheet-url">
                     Google Sheet or Drive Link
                   </label>
                   <input
@@ -202,16 +206,16 @@ export function FileImportModal({ googleToken, onClose, onImport }: FileImportMo
                     value={sheetUrl}
                     onChange={(e) => setSheetUrl(e.target.value)}
                     placeholder="https://docs.google.com/spreadsheets/d/..."
-                    className="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    className="w-full h-10 px-3 text-sm bg-[#FCF9F4] border border-zinc-300 rounded-lg"
                     required
                   />
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-zinc-500">
                     Set link access to &ldquo;Anyone with the link can view&rdquo;. No Google sign-in required.
                   </p>
                   <button
                     type="submit"
                     disabled={loading || !sheetUrl.trim()}
-                    className="px-4 py-2 text-xs font-medium text-white bg-blue-700 rounded-lg hover:bg-blue-800 cursor-pointer disabled:opacity-50"
+                    className="tactile-forest px-4 py-2 text-xs font-semibold rounded-lg cursor-pointer disabled:opacity-50"
                   >
                     {loading ? 'Reading Sheet...' : 'Read Users from Link'}
                   </button>
@@ -220,17 +224,17 @@ export function FileImportModal({ googleToken, onClose, onImport }: FileImportMo
             </>
           ) : (
             <div className="space-y-5">
-              <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+              <div className="flex items-center justify-between border-b border-zinc-200 pb-3">
                 <div>
-                  <p className="text-sm font-semibold text-slate-900">{preview.fileName}</p>
-                  <p className="text-xs text-slate-500 tabular-nums">
+                  <p className="text-sm font-semibold text-zinc-900">{preview.fileName}</p>
+                  <p className="text-xs text-zinc-500 tabular-nums">
                     {preview.rows.length} rows detected · {preview.headers.length} columns
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setPreview(null)}
-                  className="text-xs font-medium text-slate-600 hover:text-slate-900 underline cursor-pointer"
+                  className="text-xs font-semibold text-[#2E4A3F] hover:underline cursor-pointer"
                 >
                   Choose different source
                 </button>
@@ -239,7 +243,7 @@ export function FileImportModal({ googleToken, onClose, onImport }: FileImportMo
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {mappingFields.map((field) => (
                   <div key={field.key}>
-                    <label className="block text-xs font-medium text-slate-700 mb-1">
+                    <label className="block text-xs font-medium text-zinc-700 mb-1">
                       {field.label} {field.required ? '*' : ''}
                     </label>
                     <select
@@ -247,7 +251,7 @@ export function FileImportModal({ googleToken, onClose, onImport }: FileImportMo
                       onChange={(e) =>
                         setMapping((prev) => ({ ...prev, [field.key]: e.target.value }))
                       }
-                      className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                      className="w-full h-10 px-3 text-xs bg-[#FCF9F4] border border-zinc-300 rounded-lg cursor-pointer"
                     >
                       <option value="">Not mapped</option>
                       {preview.headers.map((h) => (
@@ -260,14 +264,14 @@ export function FileImportModal({ googleToken, onClose, onImport }: FileImportMo
                 ))}
               </div>
 
-              <div className="border border-slate-200 rounded-lg overflow-hidden">
-                <div className="px-3.5 py-2 bg-slate-50 border-b border-slate-200 text-xs font-medium text-slate-600">
+              <div className="border border-zinc-200 rounded-xl overflow-hidden">
+                <div className="px-3.5 py-2 bg-[#F3EEE4] border-b border-zinc-200 text-xs font-medium text-zinc-600">
                   Preview (first {Math.min(4, preview.rows.length)} rows)
                 </div>
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse text-xs">
                     <thead>
-                      <tr className="border-b border-slate-200 text-slate-500">
+                      <tr className="border-b border-zinc-200 bg-[#FAF6EF] text-zinc-500">
                         <th className="py-2 px-3">Name</th>
                         <th className="py-2 px-3">Phone</th>
                         <th className="py-2 px-3">Email</th>
@@ -275,22 +279,22 @@ export function FileImportModal({ googleToken, onClose, onImport }: FileImportMo
                         <th className="py-2 px-3">Old QR</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-200">
+                    <tbody className="divide-y divide-zinc-200">
                       {preview.rows.slice(0, 4).map((row, idx) => (
-                        <tr key={idx}>
-                          <td className="py-2 px-3 font-medium text-slate-900">
+                        <tr key={idx} className="hover:bg-[#F3EEE4]/65">
+                          <td className="py-2 px-3 font-medium text-zinc-900">
                             {(mapping.name && row[mapping.name]) || '—'}
                           </td>
-                          <td className="py-2 px-3 font-mono text-slate-700">
+                          <td className="py-2 px-3 font-mono text-zinc-700">
                             {(mapping.phone && row[mapping.phone]) || '—'}
                           </td>
-                          <td className="py-2 px-3 text-slate-700">
+                          <td className="py-2 px-3 text-zinc-700">
                             {(mapping.email && row[mapping.email]) || '—'}
                           </td>
-                          <td className="py-2 px-3 text-slate-700">
+                          <td className="py-2 px-3 text-zinc-700">
                             {(mapping.passType && row[mapping.passType]) || 'Standard'}
                           </td>
-                          <td className="py-2 px-3 font-mono text-slate-600 truncate max-w-[140px]">
+                          <td className="py-2 px-3 font-mono text-zinc-600 truncate max-w-[140px]">
                             {(mapping.existingQr && row[mapping.existingQr]) || '—'}
                           </td>
                         </tr>
@@ -303,17 +307,17 @@ export function FileImportModal({ googleToken, onClose, onImport }: FileImportMo
           )}
 
           {error && (
-            <p className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg px-3.5 py-2.5">
+            <p className="text-xs text-red-800 bg-red-50 border border-red-200 rounded-lg px-3.5 py-2.5">
               {error}
             </p>
           )}
         </div>
 
-        <div className="px-6 py-3.5 border-t border-slate-200 bg-slate-50 flex items-center justify-end gap-2">
+        <div className="px-6 py-3.5 border-t border-zinc-200 bg-[#F3EEE4] flex items-center justify-end gap-2">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer"
+            className="tactile-key px-4 py-2 text-xs font-medium text-zinc-800 rounded-lg cursor-pointer"
           >
             Cancel
           </button>
@@ -322,7 +326,7 @@ export function FileImportModal({ googleToken, onClose, onImport }: FileImportMo
               type="button"
               disabled={importing}
               onClick={() => void handleConfirmImport()}
-              className="px-4 py-2 text-xs font-medium text-white bg-blue-700 rounded-lg hover:bg-blue-800 cursor-pointer disabled:opacity-60"
+              className="tactile-forest px-4 py-2 text-xs font-semibold rounded-lg cursor-pointer disabled:opacity-60"
             >
               {importing ? 'Importing...' : `Import ${preview.rows.length} Users`}
             </button>

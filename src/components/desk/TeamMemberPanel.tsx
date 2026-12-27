@@ -299,7 +299,7 @@ export function TeamMemberPanel({
 
   return (
     <div className="min-h-screen bg-transparent flex flex-col">
-      <header className="h-14 px-4 sm:px-6 bg-white border-b border-zinc-200 flex items-center justify-between gap-8">
+      <header className="sticky top-0 z-30 h-14 px-4 sm:px-6 bg-[#FAF6EF]/90 backdrop-blur-md border-b border-[#D8CEBB] flex items-center justify-between gap-8">
         <BrandMark settings={settings} size="header" />
 
         <div className="flex items-center gap-4 shrink-0">
@@ -314,7 +314,7 @@ export function TeamMemberPanel({
               stopCamera();
               onSignOut();
             }}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-zinc-700 bg-white border border-zinc-300 rounded-md hover:bg-zinc-50 cursor-pointer whitespace-nowrap shrink-0"
+            className="tactile-key inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-zinc-800 rounded-lg cursor-pointer whitespace-nowrap shrink-0"
           >
             <LogOut className="w-3.5 h-3.5" />
             Sign Out
@@ -607,7 +607,7 @@ export function TeamMemberPanel({
         {/* DASHBOARD: 4 Live Desk Counts */}
         <section
           aria-label="Check-in dashboard"
-          className="bg-white border border-zinc-200 rounded-lg grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-zinc-200"
+          className="paper-card rounded-xl overflow-hidden grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-zinc-200"
         >
           <div className="p-5">
             <p className="text-xs font-medium text-zinc-500">Your Check-Ins</p>
@@ -615,9 +615,9 @@ export function TeamMemberPanel({
               {myCheckIns}
             </p>
           </div>
-          <div className="p-5">
-            <p className="text-xs font-medium text-zinc-500">Total Checked In</p>
-            <p className="mt-1.5 text-3xl font-bold font-mono tabular-nums text-emerald-700">
+          <div className="p-5 bg-[#2E4A3F]/[0.04]">
+            <p className="text-xs font-medium text-[#2E4A3F]">Total Checked In</p>
+            <p className="mt-1.5 text-3xl font-bold font-mono tabular-nums text-[#2E4A3F]">
               {totalCheckedIn}
             </p>
           </div>
@@ -636,15 +636,17 @@ export function TeamMemberPanel({
         </section>
 
         {/* RECENT SCANS */}
-        <section className="bg-white border border-zinc-200 rounded-lg overflow-hidden">
-          <div className="px-5 py-3 border-b border-zinc-200 flex items-center justify-between gap-3">
+        <section className="paper-card rounded-xl overflow-hidden">
+          <div className="px-5 py-3.5 border-b border-zinc-200 bg-[#FAF6EF] flex items-center justify-between gap-3">
             <h2 className="text-sm font-semibold text-zinc-900">Recent Scans</h2>
-            <div className="flex items-center gap-1 p-1 bg-zinc-100 rounded-md">
+            <div className="flex items-center gap-1 p-1 bg-[#ECE5D8] border border-[#D8CEBB] rounded-lg">
               <button
                 type="button"
                 onClick={() => setLogScope('mine')}
-                className={`px-3 py-1 text-xs font-medium rounded cursor-pointer whitespace-nowrap shrink-0 ${
-                  logScope === 'mine' ? 'bg-white text-zinc-900 shadow-xs' : 'text-zinc-600'
+                className={`px-3 py-1 text-xs font-medium rounded-md cursor-pointer whitespace-nowrap shrink-0 ${
+                  logScope === 'mine'
+                    ? 'bg-[#FAF6EF] text-[#2E4A3F] font-semibold shadow-xs border border-[#D8CEBB]/70'
+                    : 'text-zinc-600 hover:text-zinc-900'
                 }`}
               >
                 My Scans
@@ -652,8 +654,10 @@ export function TeamMemberPanel({
               <button
                 type="button"
                 onClick={() => setLogScope('all')}
-                className={`px-3 py-1 text-xs font-medium rounded cursor-pointer whitespace-nowrap shrink-0 ${
-                  logScope === 'all' ? 'bg-white text-zinc-900 shadow-xs' : 'text-zinc-600'
+                className={`px-3 py-1 text-xs font-medium rounded-md cursor-pointer whitespace-nowrap shrink-0 ${
+                  logScope === 'all'
+                    ? 'bg-[#FAF6EF] text-[#2E4A3F] font-semibold shadow-xs border border-[#D8CEBB]/70'
+                    : 'text-zinc-600 hover:text-zinc-900'
                 }`}
               >
                 All Team
@@ -667,7 +671,7 @@ export function TeamMemberPanel({
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="bg-zinc-50 border-b border-zinc-200 text-zinc-600 font-medium">
+                  <tr className="bg-[#F3EEE4] border-b border-zinc-200 text-zinc-600 font-medium">
                     <th className="py-2.5 px-4">Time</th>
                     <th className="py-2.5 px-4">Attendee</th>
                     <th className="py-2.5 px-4">Pass ID</th>
@@ -678,7 +682,7 @@ export function TeamMemberPanel({
                 </thead>
                 <tbody className="divide-y divide-zinc-200">
                   {visibleLogs.slice(0, 25).map((log) => (
-                    <tr key={log.id} className="hover:bg-zinc-50/80">
+                    <tr key={log.id} className="hover:bg-[#F3EEE4]/65">
                       <td className="py-2.5 px-4 font-mono tabular-nums text-zinc-500 whitespace-nowrap">
                         {log.scannedAt ? new Date(log.scannedAt).toLocaleTimeString() : '—'}
                       </td>

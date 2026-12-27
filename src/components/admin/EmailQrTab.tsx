@@ -143,30 +143,37 @@ export function EmailQrTab({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-zinc-200 pb-4">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight text-zinc-900">Email QR Passes</h1>
-          <p className="text-xs text-zinc-500 mt-0.5">
-            Each attendee receives their own personalized QR pass card (embedded in email and attached as a PNG).
-          </p>
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#D8CEBB] pb-4">
+        <div className="flex items-center gap-3">
+          <div className="w-9 h-9 rounded-lg bg-[#2E4A3F] text-[#FAF6EF] flex items-center justify-center shrink-0">
+            <Mail className="w-4 h-4" />
+          </div>
+          <div>
+            <h1 className="text-xl font-bold tracking-tight text-zinc-900 leading-tight">
+              Email QR Passes
+            </h1>
+            <p className="text-xs text-zinc-500 mt-0.5">
+              Each attendee receives their own personalized QR pass card (embedded in email and attached as a PNG).
+            </p>
+          </div>
         </div>
         <button
           type="button"
           disabled={withEmail.length === 0}
           onClick={() => exportMailMergeCsv(withEmail, settings.eventName)}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-zinc-700 bg-white border border-zinc-300 rounded-md hover:bg-zinc-50 cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
+          className="tactile-key inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-zinc-800 rounded-lg cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
         >
           <Download className="w-3.5 h-3.5" />
           Export CSV
         </button>
       </div>
 
-      <section className="bg-white border border-zinc-200 rounded-lg p-5 space-y-3">
+      <section className="paper-card rounded-xl p-5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-4">
           {isConnected ? (
             <>
               <div className="flex items-center gap-2.5 text-sm text-zinc-900">
-                <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
+                <CheckCircle2 className="w-4 h-4 text-[#2E4A3F] shrink-0" />
                 <span>
                   Sending from <strong className="font-semibold">{googleEmail}</strong>
                 </span>
@@ -176,7 +183,7 @@ export function EmailQrTab({
                   type="button"
                   disabled={isConnectingGoogle}
                   onClick={() => void onConnectGoogle()}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-zinc-800 bg-zinc-100 border border-zinc-300 rounded-md hover:bg-zinc-200 cursor-pointer disabled:opacity-60"
+                  className="tactile-key inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-zinc-800 rounded-lg cursor-pointer disabled:opacity-60"
                 >
                   <RefreshCw className="w-3.5 h-3.5" />
                   {isConnectingGoogle ? 'Opening...' : 'Switch Account'}
@@ -184,7 +191,7 @@ export function EmailQrTab({
                 <button
                   type="button"
                   onClick={() => void onDisconnectGoogle()}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-zinc-700 bg-white border border-zinc-300 rounded-md hover:bg-zinc-50 cursor-pointer"
+                  className="tactile-key inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-zinc-700 rounded-lg cursor-pointer"
                 >
                   <Unlink className="w-3.5 h-3.5" />
                   Disconnect
@@ -208,90 +215,92 @@ export function EmailQrTab({
           )}
         </div>
         {googleError && (
-          <p className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-md px-3.5 py-2">
+          <p className="text-xs text-red-800 bg-red-50 border border-red-200 rounded-lg px-3.5 py-2">
             {googleError}
           </p>
         )}
         {isConnected && isPersonalGmail && (
-          <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-md px-3.5 py-2">
+          <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3.5 py-2">
             Connected to a personal Gmail account. Click <strong>Switch Account</strong> to choose an official college email ID if needed.
           </p>
         )}
       </section>
 
-      <section className="bg-white border border-zinc-200 rounded-lg p-6 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      <section className="paper-card rounded-xl overflow-hidden">
+        <div className="px-6 py-3.5 border-b border-zinc-200 bg-[#FAF6EF] flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-sm font-semibold text-zinc-900">Message Template</h2>
           <span className="text-xs text-zinc-500 font-mono">
             {'{name}'} · {'{passId}'} · {'{passType}'} · {'{purpose}'} · {'{eventName}'}
           </span>
         </div>
 
-        <div className="space-y-3">
-          <div>
-            <label className="block text-xs font-medium text-zinc-700 mb-1" htmlFor="email-subject">
-              Subject
-            </label>
-            <input
-              id="email-subject"
-              type="text"
-              value={subject}
-              onChange={(e) => setSubject(e.target.value)}
-              className="w-full px-3 py-2 text-sm border border-zinc-300 rounded-md focus:outline-none focus:ring-2 focus:ring-zinc-900"
-            />
+        <div className="p-6 space-y-4">
+          <div className="space-y-3">
+            <div>
+              <label className="block text-xs font-medium text-zinc-700 mb-1" htmlFor="email-subject">
+                Subject
+              </label>
+              <input
+                id="email-subject"
+                type="text"
+                value={subject}
+                onChange={(e) => setSubject(e.target.value)}
+                className="w-full h-10 px-3 text-sm bg-[#FCF9F4] border border-zinc-300 rounded-lg"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-zinc-700 mb-1" htmlFor="email-body">
+                Message
+              </label>
+              <textarea
+                id="email-body"
+                rows={4}
+                value={message}
+                onChange={(e) => setMessage(e.target.value)}
+                className="w-full px-3 py-2 text-sm bg-[#FCF9F4] border border-zinc-300 rounded-lg resize-y"
+              />
+            </div>
           </div>
-          <div>
-            <label className="block text-xs font-medium text-zinc-700 mb-1" htmlFor="email-body">
-              Message
-            </label>
-            <textarea
-              id="email-body"
-              rows={4}
-              value={message}
-              onChange={(e) => setMessage(e.target.value)}
-              className="w-full px-3 py-2 text-sm border border-zinc-300 rounded-md focus:outline-none focus:ring-2 focus:ring-zinc-900 resize-y"
-            />
-          </div>
-        </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <button
-            type="button"
-            onClick={() => void handleSaveTemplate()}
-            className="px-3.5 py-2 text-xs font-medium text-zinc-700 bg-white border border-zinc-300 rounded-md hover:bg-zinc-50 cursor-pointer"
-          >
-            Save Template
-          </button>
-
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <button
               type="button"
-              disabled={!isConnected || sending || pendingWithEmail.length === 0}
-              onClick={() => setPendingConfirm(pendingWithEmail)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-zinc-900 bg-zinc-100 border border-zinc-300 rounded-md hover:bg-zinc-200 cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
+              onClick={() => void handleSaveTemplate()}
+              className="tactile-key px-3.5 py-2 text-xs font-medium text-zinc-800 rounded-lg cursor-pointer"
             >
-              <Send className="w-3.5 h-3.5" />
-              Send to All Pending ({pendingWithEmail.length})
+              Save Template
             </button>
-            <button
-              type="button"
-              disabled={!isConnected || sending || selectedTargets.length === 0}
-              onClick={() => setPendingConfirm(selectedTargets)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-zinc-900 rounded-md hover:bg-zinc-800 cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
-            >
-              <Mail className="w-3.5 h-3.5" />
-              Send Selected ({selectedTargets.length})
-            </button>
-          </div>
-        </div>
 
-        {progressText && <p className="text-xs text-zinc-700 font-medium">{progressText}</p>}
-        {summary && <p className="text-xs text-emerald-700 font-medium">{summary}</p>}
-        {errorMsg && <p className="text-xs text-red-700 font-medium">{errorMsg}</p>}
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={!isConnected || sending || pendingWithEmail.length === 0}
+                onClick={() => setPendingConfirm(pendingWithEmail)}
+                className="tactile-key inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-zinc-900 rounded-lg cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
+              >
+                <Send className="w-3.5 h-3.5" />
+                Send to All Pending ({pendingWithEmail.length})
+              </button>
+              <button
+                type="button"
+                disabled={!isConnected || sending || selectedTargets.length === 0}
+                onClick={() => setPendingConfirm(selectedTargets)}
+                className="tactile-forest inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
+              >
+                <Mail className="w-3.5 h-3.5" />
+                Send Selected ({selectedTargets.length})
+              </button>
+            </div>
+          </div>
+
+          {progressText && <p className="text-xs text-zinc-700 font-medium">{progressText}</p>}
+          {summary && <p className="text-xs text-emerald-700 font-medium">{summary}</p>}
+          {errorMsg && <p className="text-xs text-red-700 font-medium">{errorMsg}</p>}
+        </div>
       </section>
 
-      <section className="bg-white border border-zinc-200 rounded-lg overflow-hidden">
-        <div className="px-5 py-3.5 border-b border-zinc-200 flex flex-wrap items-center justify-between gap-3">
+      <section className="paper-card rounded-xl overflow-hidden">
+        <div className="px-5 py-3.5 border-b border-zinc-200 bg-[#FAF6EF] flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm font-semibold text-zinc-900">Recipients ({withEmail.length})</p>
           <div className="flex items-center gap-3 text-xs">
             <button type="button" onClick={selectPending} className="text-zinc-800 font-medium hover:underline cursor-pointer">
@@ -316,7 +325,7 @@ export function EmailQrTab({
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="bg-zinc-50 border-b border-zinc-200 text-zinc-600 font-medium">
+                <tr className="bg-[#F3EEE4] border-b border-zinc-200 text-zinc-600 font-medium">
                   <th className="py-2.5 px-4 w-10">Pick</th>
                   <th className="py-2.5 px-4">Name</th>
                   <th className="py-2.5 px-4">Email</th>
@@ -327,14 +336,14 @@ export function EmailQrTab({
               </thead>
               <tbody className="divide-y divide-zinc-200">
                 {withEmail.map((reg) => (
-                  <tr key={reg.id} className="hover:bg-zinc-50/80">
+                  <tr key={reg.id} className="hover:bg-[#F3EEE4]/65">
                     <td className="py-2.5 px-4">
                       <input
                         type="checkbox"
                         checked={selectedIds.has(reg.id)}
                         onChange={() => toggleSelect(reg.id)}
                         aria-label={`Select ${reg.name}`}
-                        className="accent-zinc-900 cursor-pointer"
+                        className="accent-[#2E4A3F] cursor-pointer"
                       />
                     </td>
                     <td className="py-2.5 px-4 font-medium text-zinc-900">{reg.name}</td>

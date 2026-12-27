@@ -21,19 +21,19 @@ export function ConfirmActionModal({
 }: ConfirmActionModalProps) {
   return (
     <div
-      className="fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-[1px] flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-[#1B1814]/55 backdrop-blur-[2px] flex items-center justify-center p-4"
       role="dialog"
       aria-modal="true"
       aria-label={title}
     >
-      <div className="bg-white border border-zinc-200 rounded-lg w-full max-w-md overflow-hidden shadow-xl">
-        <div className="px-6 py-4 border-b border-zinc-200 flex items-center justify-between">
+      <div className="bg-[#FAF6EF] border border-[#D8CEBB] rounded-xl w-full max-w-md overflow-hidden shadow-2xl">
+        <div className="px-6 py-4 bg-[#FAF6EF] border-b border-zinc-200 flex items-center justify-between">
           <h2 className="text-base font-semibold text-zinc-900">{title}</h2>
           <button
             type="button"
             onClick={onCancel}
             aria-label="Cancel"
-            className="p-1.5 text-zinc-400 hover:text-zinc-900 rounded-md cursor-pointer"
+            className="p-1.5 text-zinc-500 hover:text-zinc-900 hover:bg-[#ECE5D8] rounded-lg cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -41,21 +41,21 @@ export function ConfirmActionModal({
 
         <div className="p-6 text-sm text-zinc-600 leading-relaxed">{description}</div>
 
-        <div className="px-6 py-3.5 bg-zinc-50 border-t border-zinc-200 flex items-center justify-end gap-2">
+        <div className="px-6 py-3.5 bg-[#F3EEE4] border-t border-zinc-200 flex items-center justify-end gap-2">
           <button
             type="button"
             onClick={onCancel}
-            className="px-4 py-2 text-xs font-medium text-zinc-700 bg-white border border-zinc-300 rounded-md hover:bg-zinc-50 cursor-pointer"
+            className="tactile-key px-4 py-2 text-xs font-medium text-zinc-800 rounded-lg cursor-pointer"
           >
             {cancelLabel}
           </button>
           <button
             type="button"
             onClick={onConfirm}
-            className={`px-4 py-2 text-xs font-medium text-white rounded-md cursor-pointer ${
+            className={`px-4 py-2 text-xs font-semibold rounded-lg cursor-pointer ${
               destructive
-                ? 'bg-red-600 hover:bg-red-700'
-                : 'bg-zinc-900 hover:bg-zinc-800'
+                ? 'bg-red-700 hover:bg-red-800 text-[#FAF6EF] border border-red-800 shadow-sm'
+                : 'tactile-forest'
             }`}
           >
             {confirmLabel}

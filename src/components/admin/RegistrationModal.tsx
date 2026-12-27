@@ -52,24 +52,24 @@ export function RegistrationModal({ existing, onClose, onSave }: RegistrationMod
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-[1px] flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-[#1B1814]/55 backdrop-blur-[2px] flex items-center justify-center p-4"
       role="dialog"
       aria-modal="true"
       aria-label={existing ? 'Edit registered user' : 'Add registered user'}
     >
       <form
         onSubmit={(e) => void handleSubmit(e)}
-        className="bg-white border border-slate-200 rounded-xl w-full max-w-lg overflow-hidden shadow-xl"
+        className="bg-[#FAF6EF] border border-[#D8CEBB] rounded-xl w-full max-w-lg overflow-hidden shadow-2xl"
       >
-        <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
-          <h2 className="text-base font-semibold text-slate-900">
+        <div className="px-6 py-4 bg-[#FAF6EF] border-b border-zinc-200 flex items-center justify-between">
+          <h2 className="text-base font-semibold text-zinc-900">
             {existing ? 'Edit User Details' : 'Add Registered User'}
           </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close dialog"
-            className="p-2 text-slate-500 hover:text-slate-900 rounded-lg hover:bg-slate-100 cursor-pointer"
+            className="p-2 text-zinc-500 hover:text-zinc-900 rounded-lg hover:bg-[#ECE5D8] cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -77,48 +77,48 @@ export function RegistrationModal({ existing, onClose, onSave }: RegistrationMod
 
         <div className="p-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="sm:col-span-2">
-            <label className="block text-xs font-medium text-slate-700 mb-1">Full Name *</label>
+            <label className="block text-xs font-medium text-zinc-700 mb-1">Full Name *</label>
             <input
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. Rohan Sharma"
               required
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+              className="w-full h-10 px-3 text-sm bg-[#FCF9F4] border border-zinc-300 rounded-lg"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">Phone Number</label>
+            <label className="block text-xs font-medium text-zinc-700 mb-1">Phone Number</label>
             <input
               type="tel"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="+91 98765 43210"
-              className="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+              className="w-full h-10 px-3 text-sm font-mono bg-[#FCF9F4] border border-zinc-300 rounded-lg"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">Email</label>
+            <label className="block text-xs font-medium text-zinc-700 mb-1">Email</label>
             <input
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="rohan@college.edu"
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+              className="w-full h-10 px-3 text-sm bg-[#FCF9F4] border border-zinc-300 rounded-lg"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">Pass Type</label>
+            <label className="block text-xs font-medium text-zinc-700 mb-1">Pass Type</label>
             <input
               type="text"
               list="pass-type-options"
               value={passType}
               onChange={(e) => setPassType(e.target.value)}
               placeholder="Standard / VIP"
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+              className="w-full h-10 px-3 text-sm bg-[#FCF9F4] border border-zinc-300 rounded-lg"
             />
             <datalist id="pass-type-options">
               {PASS_SUGGESTIONS.map((p) => (
@@ -128,29 +128,29 @@ export function RegistrationModal({ existing, onClose, onSave }: RegistrationMod
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">Purpose / Track</label>
+            <label className="block text-xs font-medium text-zinc-700 mb-1">Purpose / Track</label>
             <input
               type="text"
               value={purpose}
               onChange={(e) => setPurpose(e.target.value)}
               placeholder="Keynote, Pitch, Workshop"
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+              className="w-full h-10 px-3 text-sm bg-[#FCF9F4] border border-zinc-300 rounded-lg"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">College / Organization</label>
+            <label className="block text-xs font-medium text-zinc-700 mb-1">College / Organization</label>
             <input
               type="text"
               value={organization}
               onChange={(e) => setOrganization(e.target.value)}
               placeholder="Optional"
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+              className="w-full h-10 px-3 text-sm bg-[#FCF9F4] border border-zinc-300 rounded-lg"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">
+            <label className="block text-xs font-medium text-zinc-700 mb-1">
               Pass ID {existing ? '(locked)' : '(auto if blank)'}
             </label>
             <input
@@ -159,12 +159,12 @@ export function RegistrationModal({ existing, onClose, onSave }: RegistrationMod
               disabled={Boolean(existing)}
               onChange={(e) => setPassId(e.target.value)}
               placeholder="Auto-generated"
-              className="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600 disabled:bg-slate-100 disabled:text-slate-500"
+              className="w-full h-10 px-3 text-sm font-mono bg-[#FCF9F4] border border-zinc-300 rounded-lg disabled:bg-[#ECE5D8]/60 disabled:text-zinc-500"
             />
           </div>
 
           <div className="sm:col-span-2">
-            <label className="block text-xs font-medium text-slate-700 mb-1">
+            <label className="block text-xs font-medium text-zinc-700 mb-1">
               Existing / Old QR Code Value (optional)
             </label>
             <input
@@ -172,29 +172,29 @@ export function RegistrationModal({ existing, onClose, onSave }: RegistrationMod
               value={qrPayload}
               onChange={(e) => setQrPayload(e.target.value)}
               placeholder="Leave blank to use Pass ID, or paste old QR text/URL"
-              className="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+              className="w-full h-10 px-3 text-sm font-mono bg-[#FCF9F4] border border-zinc-300 rounded-lg"
             />
           </div>
 
           {error && (
-            <p className="sm:col-span-2 text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+            <p className="sm:col-span-2 text-xs text-red-800 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
               {error}
             </p>
           )}
         </div>
 
-        <div className="px-6 py-3.5 border-t border-slate-200 bg-slate-50 flex items-center justify-end gap-2">
+        <div className="px-6 py-3.5 border-t border-zinc-200 bg-[#F3EEE4] flex items-center justify-end gap-2">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer"
+            className="tactile-key px-4 py-2 text-xs font-medium text-zinc-800 rounded-lg cursor-pointer"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={saving}
-            className="px-4 py-2 text-xs font-medium text-white bg-blue-700 rounded-lg hover:bg-blue-800 cursor-pointer disabled:opacity-60"
+            className="tactile-forest px-4 py-2 text-xs font-semibold rounded-lg cursor-pointer disabled:opacity-60"
           >
             {saving ? 'Saving...' : existing ? 'Save Changes' : 'Add User'}
           </button>

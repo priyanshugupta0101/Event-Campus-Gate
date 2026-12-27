@@ -338,11 +338,11 @@ export function SuperAdminPanel({
 
   const SidebarContent = (
     <div className="flex flex-col h-full">
-      <div className="h-14 px-5 border-b border-zinc-200 flex items-center">
+      <div className="h-14 px-5 border-b border-[#D8CEBB] flex items-center">
         <BrandMark settings={settings} size="sidebar" />
       </div>
 
-      <nav className="flex-1 p-3 space-y-0.5 overflow-y-auto" aria-label="Admin sections">
+      <nav className="flex-1 p-3 space-y-1 overflow-y-auto" aria-label="Admin sections">
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
           const active = activeTab === item.id;
@@ -351,10 +351,10 @@ export function SuperAdminPanel({
               key={item.id}
               type="button"
               onClick={() => selectTab(item.id)}
-              className={`w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap ${
+              className={`w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
                 active
-                  ? 'bg-zinc-900 text-white'
-                  : 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900'
+                  ? 'tactile-forest font-semibold'
+                  : 'text-zinc-600 hover:bg-[#ECE5D8]/80 hover:text-zinc-900'
               }`}
             >
               <Icon className="w-3.5 h-3.5 shrink-0" />
@@ -364,18 +364,18 @@ export function SuperAdminPanel({
         })}
       </nav>
 
-      <div className="p-3 border-t border-zinc-200 space-y-2">
+      <div className="p-3 border-t border-[#D8CEBB] space-y-2">
         {googleEmail && googleToken ? (
-          <div className="px-2.5 py-1.5 text-xs text-zinc-600 truncate" title={googleEmail}>
-            <p className="text-[11px] font-medium text-emerald-700 truncate">Google Connected</p>
-            <p className="text-[11px] text-zinc-500 truncate">{googleEmail}</p>
+          <div className="px-3 py-2 rounded-lg bg-emerald-50 border border-emerald-200 text-xs truncate" title={googleEmail}>
+            <p className="text-[11px] font-semibold text-emerald-800 truncate">Google Connected</p>
+            <p className="text-[11px] text-zinc-600 truncate">{googleEmail}</p>
           </div>
         ) : (
           <button
             type="button"
             disabled={isConnectingGoogle}
             onClick={() => void onConnectGoogle()}
-            className="w-full px-3 py-2 text-xs font-medium text-zinc-800 bg-zinc-100 rounded-md hover:bg-zinc-200 cursor-pointer text-left truncate disabled:opacity-60"
+            className="tactile-key w-full px-3 py-2 text-xs font-medium text-zinc-800 rounded-lg cursor-pointer text-left truncate disabled:opacity-60"
           >
             {isConnectingGoogle ? 'Connecting...' : 'Connect Google'}
           </button>
@@ -383,7 +383,7 @@ export function SuperAdminPanel({
         <button
           type="button"
           onClick={onSignOut}
-          className="w-full flex items-center gap-2 px-3 py-2 text-xs font-medium text-zinc-700 bg-white border border-zinc-200 rounded-md hover:bg-zinc-50 cursor-pointer"
+          className="tactile-key w-full flex items-center gap-2 px-3 py-2 text-xs font-medium text-zinc-700 rounded-lg cursor-pointer"
         >
           <LogOut className="w-3.5 h-3.5" />
           Sign Out
@@ -394,19 +394,19 @@ export function SuperAdminPanel({
 
   return (
     <div className="min-h-screen bg-transparent flex">
-      <aside className="hidden lg:block w-56 shrink-0 bg-white border-r border-zinc-200 sticky top-0 h-screen">
+      <aside className="hidden lg:block w-60 shrink-0 bg-[#FAF6EF]/95 backdrop-blur-md border-r border-[#D8CEBB] sticky top-0 h-screen">
         {SidebarContent}
       </aside>
 
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
-          <div className="fixed inset-0 bg-zinc-950/40" onClick={() => setMobileMenuOpen(false)} />
-          <aside className="relative w-60 max-w-[85vw] bg-white h-full border-r border-zinc-200 shadow-xl">
+          <div className="fixed inset-0 bg-[#1B1814]/50 backdrop-blur-[1px]" onClick={() => setMobileMenuOpen(false)} />
+          <aside className="relative w-64 max-w-[85vw] bg-[#FAF6EF] h-full border-r border-[#D8CEBB] shadow-2xl">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(false)}
               aria-label="Close navigation"
-              className="absolute top-3 right-3 p-1.5 text-zinc-500 hover:text-zinc-900 rounded-md"
+              className="absolute top-3 right-3 p-1.5 text-zinc-500 hover:text-zinc-900 rounded-lg"
             >
               <X className="w-4 h-4" />
             </button>
@@ -416,19 +416,19 @@ export function SuperAdminPanel({
       )}
 
       <div className="flex-1 min-w-0 flex flex-col">
-        <header className="sticky top-0 z-30 bg-white border-b border-zinc-200 px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
+        <header className="sticky top-0 z-30 bg-[#FAF6EF]/90 backdrop-blur-md border-b border-[#D8CEBB] px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Open menu"
-              className="lg:hidden p-2 -ml-2 text-zinc-600 hover:text-zinc-900 rounded-md"
+              className="lg:hidden p-2 -ml-2 text-zinc-600 hover:text-zinc-900 rounded-lg"
             >
               <Menu className="w-5 h-5" />
             </button>
             <span className="text-xs text-zinc-500 whitespace-nowrap truncate">
               Super Admin /{' '}
-              <span className="font-medium text-zinc-900">
+              <span className="font-semibold text-zinc-900">
                 {NAV_ITEMS.find((i) => i.id === activeTab)?.label}
               </span>
             </span>
@@ -438,7 +438,7 @@ export function SuperAdminPanel({
             <button
               type="button"
               onClick={() => setImportOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-zinc-700 bg-white border border-zinc-300 rounded-md hover:bg-zinc-50 cursor-pointer whitespace-nowrap shrink-0"
+              className="tactile-key inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-zinc-800 rounded-lg cursor-pointer whitespace-nowrap shrink-0"
             >
               <Upload className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Import Users</span>
@@ -449,7 +449,7 @@ export function SuperAdminPanel({
               onClick={() =>
                 exportFullWorkbookExcel({ settings, registrations, members, checkIns, format: 'xlsx' })
               }
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-zinc-900 rounded-md hover:bg-zinc-800 cursor-pointer whitespace-nowrap shrink-0"
+              className="tactile-primary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg cursor-pointer whitespace-nowrap shrink-0"
             >
               <Download className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Download Excel</span>
@@ -460,7 +460,7 @@ export function SuperAdminPanel({
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-6xl w-full mx-auto space-y-6">
           {googleError && (
-            <div className="px-4 py-3 bg-red-50 border border-red-200 rounded-md text-xs font-medium text-red-800 flex items-center justify-between gap-3">
+            <div className="px-4 py-3 bg-red-50 border border-red-200 rounded-xl text-xs font-medium text-red-800 flex items-center justify-between gap-3">
               <span>{googleError}</span>
               <button
                 type="button"
@@ -474,7 +474,7 @@ export function SuperAdminPanel({
           )}
 
           {notice && (
-            <div className="px-4 py-2.5 bg-emerald-50 border border-emerald-200 rounded-md text-xs font-medium text-emerald-800 flex items-center justify-between gap-3">
+            <div className="px-4 py-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs font-medium text-emerald-800 flex items-center justify-between gap-3">
               <span>{notice}</span>
               <button type="button" onClick={() => setNotice(null)} className="text-emerald-700 cursor-pointer">
                 <X className="w-3.5 h-3.5" />
@@ -492,23 +492,23 @@ export function SuperAdminPanel({
                   type="button"
                   disabled={members.length === 0}
                   onClick={() => exportTeamReportExcel(members, totalCheckedIn, settings.eventName)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-zinc-700 bg-white border border-zinc-300 rounded-md hover:bg-zinc-50 cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
+                  className="tactile-key inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-zinc-800 rounded-lg cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
                 >
                   <Download className="w-3.5 h-3.5" />
                   Export Team Report
                 </button>
               </div>
 
-              <div className="bg-white border border-zinc-200 rounded-lg grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-zinc-200">
+              <div className="paper-card rounded-xl overflow-hidden grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-zinc-200">
                 <div className="p-5">
                   <p className="text-xs font-medium text-zinc-500">Total Registered</p>
                   <p className="mt-1.5 text-3xl font-bold font-mono tabular-nums text-zinc-900">
                     {totalRegistered}
                   </p>
                 </div>
-                <div className="p-5">
-                  <p className="text-xs font-medium text-zinc-500">Checked In</p>
-                  <p className="mt-1.5 text-3xl font-bold font-mono tabular-nums text-emerald-700">
+                <div className="p-5 bg-[#2E4A3F]/[0.04]">
+                  <p className="text-xs font-medium text-[#2E4A3F]">Checked In</p>
+                  <p className="mt-1.5 text-3xl font-bold font-mono tabular-nums text-[#2E4A3F]">
                     {totalCheckedIn}
                   </p>
                 </div>
@@ -526,13 +526,13 @@ export function SuperAdminPanel({
                 </div>
               </div>
 
-              <section className="bg-white border border-zinc-200 rounded-lg overflow-hidden">
-                <div className="px-5 py-3.5 border-b border-zinc-200 flex items-center justify-between">
+              <section className="paper-card rounded-xl overflow-hidden">
+                <div className="px-5 py-3.5 border-b border-zinc-200 bg-[#FAF6EF] flex items-center justify-between">
                   <h2 className="text-sm font-semibold text-zinc-900">Team Member Report</h2>
                   <button
                     type="button"
                     onClick={() => selectTab('team')}
-                    className="text-xs font-medium text-zinc-700 hover:text-zinc-900 underline cursor-pointer"
+                    className="text-xs font-semibold text-[#2E4A3F] hover:underline cursor-pointer"
                   >
                     Manage Team
                   </button>
@@ -544,7 +544,7 @@ export function SuperAdminPanel({
                     <button
                       type="button"
                       onClick={() => selectTab('team')}
-                      className="px-4 py-2 text-xs font-medium text-white bg-zinc-900 rounded-md hover:bg-zinc-800 cursor-pointer"
+                      className="tactile-primary px-4 py-2 text-xs font-semibold rounded-lg cursor-pointer"
                     >
                       Add Team Member
                     </button>
@@ -553,7 +553,7 @@ export function SuperAdminPanel({
                   <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse text-xs">
                       <thead>
-                        <tr className="bg-zinc-50 border-b border-zinc-200 text-zinc-600 font-medium">
+                        <tr className="bg-[#F3EEE4] border-b border-zinc-200 text-zinc-600 font-medium">
                           <th className="py-2.5 px-4">Member</th>
                           <th className="py-2.5 px-4">Domain</th>
                           <th className="py-2.5 px-4">Status</th>
@@ -569,7 +569,7 @@ export function SuperAdminPanel({
                               ? Math.round((m.effectiveCount / totalCheckedIn) * 100)
                               : 0;
                           return (
-                            <tr key={m.id} className="hover:bg-zinc-50/80">
+                            <tr key={m.id} className="hover:bg-[#F3EEE4]/65">
                               <td className="py-3 px-4 font-semibold text-zinc-900">{m.name}</td>
                               <td className="py-3 px-4 text-zinc-600">{m.domain}</td>
                               <td className="py-3 px-4">
@@ -582,9 +582,9 @@ export function SuperAdminPanel({
                               </td>
                               <td className="py-3 px-4">
                                 <div className="flex items-center gap-2">
-                                  <div className="flex-1 h-1.5 bg-zinc-100 rounded-full overflow-hidden">
+                                  <div className="flex-1 h-1.5 bg-[#E9E1D2] rounded-full overflow-hidden">
                                     <div
-                                      className="h-full bg-zinc-900 rounded-full"
+                                      className="h-full bg-[#2E4A3F] rounded-full"
                                       style={{ width: `${share}%` }}
                                     />
                                   </div>
@@ -611,7 +611,7 @@ export function SuperAdminPanel({
 
           {activeTab === 'users' && (
             <div className="space-y-5">
-              <div className="flex flex-wrap items-end justify-between gap-4 border-b border-zinc-200 pb-4">
+              <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#D8CEBB] pb-4">
                 <div>
                   <h1 className="text-xl font-bold tracking-tight text-zinc-900">
                     Registered Users
@@ -624,7 +624,7 @@ export function SuperAdminPanel({
                   <button
                     type="button"
                     onClick={() => setImportOpen(true)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-zinc-700 bg-white border border-zinc-300 rounded-md hover:bg-zinc-50 cursor-pointer whitespace-nowrap shrink-0"
+                    className="tactile-key inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-zinc-800 rounded-lg cursor-pointer whitespace-nowrap shrink-0"
                   >
                     <Upload className="w-3.5 h-3.5" />
                     Import File / Link
@@ -632,7 +632,7 @@ export function SuperAdminPanel({
                   <button
                     type="button"
                     onClick={() => setRegModalTarget(null)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white bg-zinc-900 rounded-md hover:bg-zinc-800 cursor-pointer whitespace-nowrap shrink-0"
+                    className="tactile-forest inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg cursor-pointer whitespace-nowrap shrink-0"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     Add User
@@ -642,24 +642,26 @@ export function SuperAdminPanel({
 
               <div className="flex flex-wrap items-center gap-3">
                 <div className="relative flex-1 min-w-[220px]">
-                  <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search name, phone, email, pass ID..."
-                    className="w-full pl-9 pr-3 py-2 text-sm bg-white border border-zinc-300 rounded-md focus:outline-none focus:ring-2 focus:ring-zinc-900"
+                    className="w-full h-10 pl-9 pr-3 text-sm bg-[#FCF9F4] border border-zinc-300 rounded-lg"
                   />
                 </div>
 
-                <div className="flex items-center gap-1 p-1 bg-zinc-200/70 rounded-md">
+                <div className="flex items-center gap-1 p-1 bg-[#ECE5D8] border border-[#D8CEBB] rounded-lg">
                   {(['all', 'checked_in', 'remaining'] as const).map((s) => (
                     <button
                       key={s}
                       type="button"
                       onClick={() => setStatusFilter(s)}
-                      className={`px-3 py-1.5 text-xs font-medium rounded cursor-pointer whitespace-nowrap shrink-0 ${
-                        statusFilter === s ? 'bg-white text-zinc-900 shadow-xs' : 'text-zinc-600'
+                      className={`px-3 py-1.5 text-xs font-medium rounded-md cursor-pointer whitespace-nowrap shrink-0 ${
+                        statusFilter === s
+                          ? 'bg-[#FAF6EF] text-[#2E4A3F] font-semibold shadow-xs border border-[#D8CEBB]/70'
+                          : 'text-zinc-600 hover:text-zinc-900'
                       }`}
                     >
                       {s === 'all' ? 'All' : s === 'checked_in' ? 'Checked In' : 'Remaining'}
@@ -672,7 +674,7 @@ export function SuperAdminPanel({
                     aria-label="Filter by pass type"
                     value={passFilter}
                     onChange={(e) => setPassFilter(e.target.value)}
-                    className="px-3 py-2 text-xs bg-white border border-zinc-300 rounded-md text-zinc-700"
+                    className="h-10 px-3 text-xs font-medium bg-[#FCF9F4] border border-zinc-300 rounded-lg text-zinc-700 cursor-pointer"
                   >
                     <option value="all">All Pass Types</option>
                     {passTypes.map((p) => (
@@ -684,7 +686,7 @@ export function SuperAdminPanel({
                 )}
               </div>
 
-              <section className="bg-white border border-zinc-200 rounded-lg overflow-hidden">
+              <section className="paper-card rounded-xl overflow-hidden">
                 {filteredUsers.length === 0 ? (
                   <div className="p-12 text-center space-y-3">
                     <p className="text-sm font-medium text-zinc-900">
@@ -696,7 +698,7 @@ export function SuperAdminPanel({
                       <button
                         type="button"
                         onClick={() => setImportOpen(true)}
-                        className="px-4 py-2 text-xs font-medium text-white bg-zinc-900 rounded-md hover:bg-zinc-800 cursor-pointer"
+                        className="tactile-primary px-4 py-2 text-xs font-semibold rounded-lg cursor-pointer"
                       >
                         Import Existing Users
                       </button>
@@ -706,7 +708,7 @@ export function SuperAdminPanel({
                   <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse text-xs">
                       <thead>
-                        <tr className="bg-zinc-50 border-b border-zinc-200 text-zinc-600 font-medium">
+                        <tr className="bg-[#F3EEE4] border-b border-zinc-200 text-zinc-600 font-medium">
                           <th className="py-2.5 px-4">Pass ID</th>
                           <th className="py-2.5 px-4">Name</th>
                           <th className="py-2.5 px-4">Contact</th>
@@ -717,7 +719,7 @@ export function SuperAdminPanel({
                       </thead>
                       <tbody className="divide-y divide-zinc-200">
                         {filteredUsers.map((r) => (
-                          <tr key={r.id} className="hover:bg-zinc-50/80">
+                          <tr key={r.id} className="hover:bg-[#F3EEE4]/65">
                             <td className="py-3 px-4 font-mono text-zinc-700 whitespace-nowrap">
                               {r.passId}
                             </td>
@@ -812,13 +814,13 @@ export function SuperAdminPanel({
 
           {activeTab === 'team' && (
             <div className="space-y-6">
-              <div className="border-b border-zinc-200 pb-4">
+              <div className="border-b border-[#D8CEBB] pb-4">
                 <h1 className="text-xl font-bold tracking-tight text-zinc-900">Team Members</h1>
               </div>
 
               <form
                 onSubmit={(e) => void handleCreateMember(e)}
-                className="bg-white border border-zinc-200 rounded-lg p-5 flex flex-wrap items-end gap-3"
+                className="paper-card rounded-xl p-5 flex flex-wrap items-end gap-3"
               >
                 <div className="flex-1 min-w-[200px]">
                   <label className="block text-xs font-medium text-zinc-700 mb-1" htmlFor="new-member-name">
@@ -831,7 +833,7 @@ export function SuperAdminPanel({
                     onChange={(e) => setMemberName(e.target.value)}
                     placeholder="Full name"
                     required
-                    className="w-full px-3 py-2 text-sm border border-zinc-300 rounded-md focus:outline-none focus:ring-2 focus:ring-zinc-900"
+                    className="w-full h-10 px-3 text-sm bg-[#FCF9F4] border border-zinc-300 rounded-lg"
                   />
                 </div>
                 <div className="w-48">
@@ -842,7 +844,7 @@ export function SuperAdminPanel({
                     id="new-member-domain"
                     value={memberDomain}
                     onChange={(e) => setMemberDomain(e.target.value as MemberDomain)}
-                    className="w-full px-3 py-2 text-sm bg-white border border-zinc-300 rounded-md focus:outline-none focus:ring-2 focus:ring-zinc-900"
+                    className="w-full h-10 px-3 text-sm bg-[#FCF9F4] border border-zinc-300 rounded-lg cursor-pointer"
                   >
                     {DOMAIN_OPTIONS.map((d) => (
                       <option key={d} value={d}>
@@ -854,7 +856,7 @@ export function SuperAdminPanel({
                 <button
                   type="submit"
                   disabled={creatingMember}
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-medium text-white bg-zinc-900 rounded-md hover:bg-zinc-800 cursor-pointer disabled:opacity-60 whitespace-nowrap shrink-0"
+                  className="tactile-forest h-10 inline-flex items-center gap-1.5 px-4 text-xs font-semibold rounded-lg cursor-pointer disabled:opacity-60 whitespace-nowrap shrink-0"
                 >
                   <UserPlus className="w-3.5 h-3.5" />
                   {creatingMember ? 'Adding...' : 'Add & Generate PIN'}
@@ -862,7 +864,7 @@ export function SuperAdminPanel({
                 {memberError && <p className="w-full text-xs text-red-700">{memberError}</p>}
               </form>
 
-              <section className="bg-white border border-zinc-200 rounded-lg overflow-hidden">
+              <section className="paper-card rounded-xl overflow-hidden">
                 {memberStats.length === 0 ? (
                   <p className="p-10 text-center text-xs text-zinc-500">
                     No team members added yet.
@@ -871,7 +873,7 @@ export function SuperAdminPanel({
                   <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse text-xs">
                       <thead>
-                        <tr className="bg-zinc-50 border-b border-zinc-200 text-zinc-600 font-medium">
+                        <tr className="bg-[#F3EEE4] border-b border-zinc-200 text-zinc-600 font-medium">
                           <th className="py-2.5 px-4">Name</th>
                           <th className="py-2.5 px-4">Domain</th>
                           <th className="py-2.5 px-4">4-Digit PIN</th>
@@ -884,7 +886,7 @@ export function SuperAdminPanel({
                         {memberStats.map((m) => {
                           const shown = revealedPins.has(m.id);
                           return (
-                            <tr key={m.id} className="hover:bg-zinc-50/80">
+                            <tr key={m.id} className="hover:bg-[#F3EEE4]/65">
                               <td className="py-3 px-4 font-semibold text-zinc-900">{m.name}</td>
                               <td className="py-3 px-4 text-zinc-600">{m.domain}</td>
                               <td className="py-3 px-4">
@@ -994,121 +996,130 @@ export function SuperAdminPanel({
 
           {activeTab === 'settings' && (
             <div className="space-y-6 max-w-2xl">
-              <div className="border-b border-zinc-200 pb-4">
+              <div className="border-b border-[#D8CEBB] pb-4">
                 <h1 className="text-xl font-bold tracking-tight text-zinc-900">Settings</h1>
               </div>
 
               {settingsMsg && (
-                <p className="text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-md px-4 py-2.5">
+                <p className="text-xs font-medium text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-2.5">
                   {settingsMsg}
                 </p>
               )}
               {settingsErr && (
-                <p className="text-xs font-medium text-red-700 bg-red-50 border border-red-200 rounded-md px-4 py-2.5">
+                <p className="text-xs font-medium text-red-800 bg-red-50 border border-red-200 rounded-xl px-4 py-2.5">
                   {settingsErr}
                 </p>
               )}
 
               <form
                 onSubmit={(e) => void handleSaveEventInfo(e)}
-                className="bg-white border border-zinc-200 rounded-lg p-6 space-y-4"
+                className="paper-card rounded-xl overflow-hidden"
               >
-                <h2 className="text-sm font-semibold text-zinc-900">Event Details</h2>
-
-                <div className="flex flex-wrap items-center gap-4">
-                  <BrandMark settings={settings} size="preview" />
-                  <label className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-zinc-700 bg-white border border-zinc-300 rounded-md hover:bg-zinc-50 cursor-pointer whitespace-nowrap">
-                    <ImageUp className="w-3.5 h-3.5" />
-                    Upload Logo
-                    <input type="file" accept="image/*" onChange={(e) => void handleLogoUpload(e)} className="sr-only" />
-                  </label>
+                <div className="px-6 py-3.5 border-b border-zinc-200 bg-[#FAF6EF] flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-lg bg-[#2E4A3F] text-[#FAF6EF] flex items-center justify-center shrink-0">
+                    <Settings className="w-4 h-4" />
+                  </div>
+                  <h2 className="text-sm font-semibold text-zinc-900">Event Details</h2>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="sm:col-span-2">
-                    <label className="block text-xs font-medium text-zinc-700 mb-1">Event Name</label>
-                    <input
-                      type="text"
-                      value={eventNameDraft}
-                      onChange={(e) => setEventNameDraft(e.target.value)}
-                      className="w-full px-3 py-2 text-sm border border-zinc-300 rounded-md focus:outline-none focus:ring-2 focus:ring-zinc-900"
-                    />
+                <div className="p-6 space-y-4">
+                  <div className="flex flex-wrap items-center gap-4">
+                    <BrandMark settings={settings} size="preview" />
+                    <label className="tactile-key inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-zinc-800 rounded-lg cursor-pointer whitespace-nowrap">
+                      <ImageUp className="w-3.5 h-3.5" />
+                      Upload Logo
+                      <input type="file" accept="image/*" onChange={(e) => void handleLogoUpload(e)} className="sr-only" />
+                    </label>
                   </div>
-                  <div>
-                    <label className="block text-xs font-medium text-zinc-700 mb-1">Event Date</label>
-                    <input
-                      type="date"
-                      value={eventDateDraft}
-                      onChange={(e) => setEventDateDraft(e.target.value)}
-                      className="w-full px-3 py-2 text-sm border border-zinc-300 rounded-md focus:outline-none focus:ring-2 focus:ring-zinc-900"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium text-zinc-700 mb-1">Venue</label>
-                    <input
-                      type="text"
-                      value={venueDraft}
-                      onChange={(e) => setVenueDraft(e.target.value)}
-                      placeholder="Main Auditorium"
-                      className="w-full px-3 py-2 text-sm border border-zinc-300 rounded-md focus:outline-none focus:ring-2 focus:ring-zinc-900"
-                    />
-                  </div>
-                </div>
 
-                <button
-                  type="submit"
-                  className="px-4 py-2 text-xs font-medium text-white bg-zinc-900 rounded-md hover:bg-zinc-800 cursor-pointer"
-                >
-                  Save Event Details
-                </button>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="sm:col-span-2">
+                      <label className="block text-xs font-medium text-zinc-700 mb-1">Event Name</label>
+                      <input
+                        type="text"
+                        value={eventNameDraft}
+                        onChange={(e) => setEventNameDraft(e.target.value)}
+                        className="w-full h-10 px-3 text-sm bg-[#FCF9F4] border border-zinc-300 rounded-lg"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-zinc-700 mb-1">Event Date</label>
+                      <input
+                        type="date"
+                        value={eventDateDraft}
+                        onChange={(e) => setEventDateDraft(e.target.value)}
+                        className="w-full h-10 px-3 text-sm bg-[#FCF9F4] border border-zinc-300 rounded-lg"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-zinc-700 mb-1">Venue</label>
+                      <input
+                        type="text"
+                        value={venueDraft}
+                        onChange={(e) => setVenueDraft(e.target.value)}
+                        placeholder="Main Auditorium"
+                        className="w-full h-10 px-3 text-sm bg-[#FCF9F4] border border-zinc-300 rounded-lg"
+                      />
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="tactile-primary px-4 py-2 text-xs font-semibold rounded-lg cursor-pointer"
+                  >
+                    Save Event Details
+                  </button>
+                </div>
               </form>
 
               <form
                 onSubmit={(e) => void handleChangeAdminPin(e)}
-                className="bg-white border border-zinc-200 rounded-lg p-6 space-y-4"
+                className="paper-card rounded-xl overflow-hidden"
               >
-                <div>
+                <div className="px-6 py-3.5 border-b border-zinc-200 bg-[#FAF6EF]">
                   <h2 className="text-sm font-semibold text-zinc-900">Super Admin PIN</h2>
                   <p className="text-xs text-zinc-500 mt-0.5">
                     Shared 4-digit PIN for CTO and DTO access.
                   </p>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-medium text-zinc-700 mb-1">New 4-Digit PIN</label>
-                    <input
-                      type="password"
-                      inputMode="numeric"
-                      maxLength={4}
-                      pattern="[0-9]{4}"
-                      value={newPinDraft}
-                      onChange={(e) => setNewPinDraft(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                      placeholder="••••"
-                      className="w-full px-3 py-2 text-sm font-mono tracking-widest border border-zinc-300 rounded-md focus:outline-none focus:ring-2 focus:ring-zinc-900"
-                    />
+                <div className="p-6 space-y-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-medium text-zinc-700 mb-1">New 4-Digit PIN</label>
+                      <input
+                        type="password"
+                        inputMode="numeric"
+                        maxLength={4}
+                        pattern="[0-9]{4}"
+                        value={newPinDraft}
+                        onChange={(e) => setNewPinDraft(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                        placeholder="••••"
+                        className="w-full h-10 px-3 text-sm font-mono tracking-widest bg-[#FCF9F4] border border-zinc-300 rounded-lg"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-zinc-700 mb-1">Confirm PIN</label>
+                      <input
+                        type="password"
+                        inputMode="numeric"
+                        maxLength={4}
+                        pattern="[0-9]{4}"
+                        value={confirmPinDraft}
+                        onChange={(e) => setConfirmPinDraft(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                        placeholder="••••"
+                        className="w-full h-10 px-3 text-sm font-mono tracking-widest bg-[#FCF9F4] border border-zinc-300 rounded-lg"
+                      />
+                    </div>
                   </div>
-                  <div>
-                    <label className="block text-xs font-medium text-zinc-700 mb-1">Confirm PIN</label>
-                    <input
-                      type="password"
-                      inputMode="numeric"
-                      maxLength={4}
-                      pattern="[0-9]{4}"
-                      value={confirmPinDraft}
-                      onChange={(e) => setConfirmPinDraft(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                      placeholder="••••"
-                      className="w-full px-3 py-2 text-sm font-mono tracking-widest border border-zinc-300 rounded-md focus:outline-none focus:ring-2 focus:ring-zinc-900"
-                    />
-                  </div>
-                </div>
 
-                <button
-                  type="submit"
-                  className="px-4 py-2 text-xs font-medium text-white bg-zinc-900 rounded-md hover:bg-zinc-800 cursor-pointer"
-                >
-                  Update Admin PIN
-                </button>
+                  <button
+                    type="submit"
+                    className="tactile-forest px-4 py-2 text-xs font-semibold rounded-lg cursor-pointer"
+                  >
+                    Update Admin PIN
+                  </button>
+                </div>
               </form>
             </div>
           )}

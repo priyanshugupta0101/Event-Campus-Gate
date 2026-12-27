@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Download, Printer, RotateCcw, Save } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Download, Printer, QrCode, RotateCcw, Save } from 'lucide-react';
 import type { EventSettings, Registration } from '../../types/esummit';
 import {
   downloadDataUrl,
@@ -7,6 +7,7 @@ import {
   renderQrStampDataUrl,
   type QrRenderVariant,
 } from '../../utils/qrStamp';
+import { SubtleSelect } from '../common/SubtleSelect';
 
 interface StampQrStudioTabProps {
   settings: EventSettings;
@@ -26,7 +27,8 @@ export function StampQrStudioTab({
   const [variant, setVariant] = useState<QrRenderVariant>('template');
   const [includeLabel, setIncludeLabel] = useState(true);
   const [qrDraft, setQrDraft] = useState('');
-  const [previewUrl, setPreviewUrl] = useState('');
+  const [templatePreviewUrl, setTemplatePreviewUrl] = useState('');
+  const [plainPreviewUrl, setPlainPreviewUrl] = useState('');
   const [printing, setPrinting] = useState(false);
   const [saving, setSaving] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
@@ -81,28 +83,54 @@ export function StampQrStudioTab({
     realReg && effectiveQrValue !== (realReg.qrPayload || realReg.passId || '').trim()
   );
 
+  // Render both faces so the flip card transitions cleanly between template and plain QR
   useEffect(() => {
     let active = true;
     const previewReg: Registration = {
       ...activeReg,
       qrPayload: effectiveQrValue,
     };
-    void renderQrStampDataUrl({
-      registration: previewReg,
-      settings,
-      includeLabel,
-      variant,
-    })
-      .then((url) => {
-        if (active) setPreviewUrl(url);
+    void Promise.all([
+      renderQrStampDataUrl({
+        registration: previewReg,
+        settings,
+        includeLabel,
+        variant: 'template',
+      }),
+      renderQrStampDataUrl({
+        registration: previewReg,
+        settings,
+        includeLabel,
+        variant: 'plain',
+      }),
+    ])
+      .then(([tmplUrl, plainUrl]) => {
+        if (!active) return;
+        setTemplatePreviewUrl(tmplUrl);
+        setPlainPreviewUrl(plainUrl);
       })
       .catch(() => {
-        if (active) setPreviewUrl('');
+        if (!active) return;
+        setTemplatePreviewUrl('');
+        setPlainPreviewUrl('');
       });
     return () => {
       active = false;
     };
-  }, [activeReg, effectiveQrValue, includeLabel, settings, variant]);
+  }, [activeReg, effectiveQrValue, includeLabel, settings]);
+
+  const attendeeOptions = useMemo(() => {
+    if (registrations.length === 0) {
+      return [{ value: '', label: 'Sample preview (import or add users first)' }];
+    }
+    return registrations.map((r) => {
+      const hasOld = Boolean(r.qrPayload?.trim()) && r.qrPayload.trim() !== r.passId.trim();
+      return {
+        value: r.id,
+        label: `${r.name} · ${r.passId}${hasOld ? ' (Existing QR)' : ''}`,
+      };
+    });
+  }, [registrations]);
 
   const handleSaveQrValue = async () => {
     if (!realReg) return;
@@ -166,19 +194,26 @@ export function StampQrStudioTab({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-zinc-200 pb-4">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight text-zinc-900">QR Passes</h1>
-          <p className="text-xs text-zinc-500 mt-0.5">
-            Emails send the official pass template automatically with each attendee&apos;s own scannable QR code.
-          </p>
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#D8CEBB] pb-4">
+        <div className="flex items-center gap-3">
+          <div className="w-9 h-9 rounded-lg bg-[#2E4A3F] text-[#FAF6EF] flex items-center justify-center shrink-0">
+            <QrCode className="w-4 h-4" />
+          </div>
+          <div>
+            <h1 className="text-xl font-bold tracking-tight text-zinc-900 leading-tight">
+              QR Passes
+            </h1>
+            <p className="text-xs text-zinc-500 mt-0.5">
+              Emails send the official pass template automatically with each attendee&apos;s own scannable QR code.
+            </p>
+          </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             disabled={registrations.length === 0 || printing}
             onClick={() => void handlePrintGrid()}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-zinc-700 bg-white border border-zinc-300 rounded-md hover:bg-zinc-50 cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
+            className="tactile-key inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-zinc-800 rounded-lg cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
           >
             <Printer className="w-3.5 h-3.5" />
             {printing ? 'Preparing Sheet...' : `Print Sheet (${registrations.length})`}
@@ -186,7 +221,7 @@ export function StampQrStudioTab({
           <button
             type="button"
             onClick={() => void handleDownloadSingle()}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white bg-zinc-900 rounded-md hover:bg-zinc-800 cursor-pointer whitespace-nowrap shrink-0"
+            className="tactile-primary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg cursor-pointer whitespace-nowrap shrink-0"
           >
             <Download className="w-3.5 h-3.5" />
             Download PNG
@@ -195,162 +230,159 @@ export function StampQrStudioTab({
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <section className="lg:col-span-7 bg-white border border-zinc-200 rounded-lg p-6 space-y-5">
-          <div>
-            <label className="block text-xs font-medium text-zinc-700 mb-1.5" htmlFor="qr-user-select">
-              Attendee
-            </label>
-            <select
-              id="qr-user-select"
-              value={selectedId}
-              onChange={(e) => setSelectedId(e.target.value)}
-              disabled={registrations.length === 0}
-              className="w-full px-3 py-2 text-sm bg-white border border-zinc-300 rounded-md focus:outline-none focus:ring-2 focus:ring-zinc-900 disabled:bg-zinc-100"
-            >
-              {registrations.length === 0 ? (
-                <option value="">Sample preview (import or add users first)</option>
-              ) : (
-                registrations.map((r) => {
-                  const hasOld =
-                    Boolean(r.qrPayload?.trim()) && r.qrPayload.trim() !== r.passId.trim();
-                  return (
-                    <option key={r.id} value={r.id}>
-                      {r.name} · {r.passId}
-                      {hasOld ? ' (Existing QR)' : ''}
-                    </option>
-                  );
-                })
-              )}
-            </select>
+        <section className="lg:col-span-7 paper-card rounded-xl overflow-hidden">
+          <div className="px-6 py-3.5 border-b border-zinc-200 bg-[#FAF6EF]">
+            <h2 className="text-sm font-semibold text-zinc-900">Pass Configuration</h2>
           </div>
 
-          <div className="pt-4 border-t border-zinc-200 space-y-2">
-            <span className="block text-xs font-medium text-zinc-700">Format</span>
-            <div className="inline-flex items-center gap-1 p-1 bg-zinc-100 rounded-md border border-zinc-200">
-              <button
-                type="button"
-                onClick={() => setVariant('template')}
-                className={`px-3 py-1.5 text-xs font-medium rounded cursor-pointer whitespace-nowrap shrink-0 ${
-                  variant === 'template' ? 'bg-white text-zinc-900 shadow-xs' : 'text-zinc-600'
-                }`}
-              >
-                Pass Template
-              </button>
-              <button
-                type="button"
-                onClick={() => setVariant('plain')}
-                className={`px-3 py-1.5 text-xs font-medium rounded cursor-pointer whitespace-nowrap shrink-0 ${
-                  variant === 'plain' ? 'bg-white text-zinc-900 shadow-xs' : 'text-zinc-600'
-                }`}
-              >
-                Plain QR Only
-              </button>
-            </div>
-          </div>
-
-          <div className="pt-4 border-t border-zinc-200 space-y-2.5">
-            <div className="flex items-center justify-between gap-2">
-              <label className="text-xs font-medium text-zinc-700" htmlFor="qr-payload-input">
-                QR Value
+          <div className="p-6 space-y-5">
+            <div>
+              <label className="block text-xs font-medium text-zinc-700 mb-1.5" htmlFor="qr-user-select">
+                Attendee
               </label>
-              {realReg && (
-                <span className="text-xs text-zinc-500">
-                  {isCustomOldQr ? 'Existing / Old QR' : 'Pass ID'}
-                </span>
-              )}
+              <SubtleSelect
+                value={selectedId}
+                onChange={setSelectedId}
+                options={attendeeOptions}
+                ariaLabel="Select attendee"
+              />
             </div>
-            <input
-              id="qr-payload-input"
-              type="text"
-              value={qrDraft}
-              onChange={(e) => setQrDraft(e.target.value)}
-              disabled={!realReg}
-              placeholder="Paste existing QR text, ID, or URL..."
-              className="w-full px-3 py-2 text-sm font-mono bg-white border border-zinc-300 rounded-md focus:outline-none focus:ring-2 focus:ring-zinc-900 disabled:bg-zinc-100 disabled:text-zinc-500"
-            />
-            {realReg && (
-              <div className="flex flex-wrap items-center gap-2 pt-1">
+
+            <div className="pt-4 border-t border-zinc-200 space-y-2">
+              <span className="block text-xs font-medium text-zinc-700">Format</span>
+              <div className="inline-flex items-center gap-1 p-1 bg-[#ECE5D8] border border-[#D8CEBB] rounded-lg">
                 <button
                   type="button"
-                  disabled={saving || !hasUnsavedChange}
-                  onClick={() => void handleSaveQrValue()}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white bg-zinc-900 rounded-md hover:bg-zinc-800 cursor-pointer disabled:opacity-40"
+                  onClick={() => setVariant('template')}
+                  className={`px-3 py-1.5 text-xs font-medium rounded-md cursor-pointer whitespace-nowrap shrink-0 ${
+                    variant === 'template'
+                      ? 'bg-[#FAF6EF] text-[#2E4A3F] font-semibold shadow-xs border border-[#D8CEBB]/70'
+                      : 'text-zinc-600 hover:text-zinc-900'
+                  }`}
                 >
-                  <Save className="w-3.5 h-3.5" />
-                  {saving ? 'Saving...' : 'Save QR Value'}
+                  Pass Template
                 </button>
-                {isCustomOldQr && (
-                  <button
-                    type="button"
-                    disabled={saving}
-                    onClick={() => void handleResetToPassId()}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-zinc-700 bg-white border border-zinc-300 rounded-md hover:bg-zinc-50 cursor-pointer disabled:opacity-50"
-                  >
-                    <RotateCcw className="w-3.5 h-3.5" />
-                    Reset to Pass ID
-                  </button>
+                <button
+                  type="button"
+                  onClick={() => setVariant('plain')}
+                  className={`px-3 py-1.5 text-xs font-medium rounded-md cursor-pointer whitespace-nowrap shrink-0 ${
+                    variant === 'plain'
+                      ? 'bg-[#FAF6EF] text-[#2E4A3F] font-semibold shadow-xs border border-[#D8CEBB]/70'
+                      : 'text-zinc-600 hover:text-zinc-900'
+                  }`}
+                >
+                  Plain QR Only
+                </button>
+              </div>
+            </div>
+
+            <div className="pt-4 border-t border-zinc-200 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-xs font-medium text-zinc-700" htmlFor="qr-payload-input">
+                  QR Value
+                </label>
+                {realReg && (
+                  <span className="text-xs text-zinc-500">
+                    {isCustomOldQr ? 'Existing / Old QR' : 'Pass ID'}
+                  </span>
                 )}
               </div>
-            )}
-          </div>
-
-          {variant === 'plain' && (
-            <div className="pt-4 border-t border-zinc-200">
-              <label className="inline-flex items-center gap-2 text-xs font-medium text-zinc-700 cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={includeLabel}
-                  onChange={(e) => setIncludeLabel(e.target.checked)}
-                  className="accent-zinc-900 rounded cursor-pointer"
-                />
-                Show attendee name &amp; Pass ID under QR
-              </label>
+              <input
+                id="qr-payload-input"
+                type="text"
+                value={qrDraft}
+                onChange={(e) => setQrDraft(e.target.value)}
+                disabled={!realReg}
+                placeholder="Paste existing QR text, ID, or URL..."
+                className="w-full h-10 px-3 text-sm font-mono bg-[#FCF9F4] border border-zinc-300 rounded-lg disabled:bg-[#ECE5D8]/60 disabled:text-zinc-500"
+              />
+              {realReg && (
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <button
+                    type="button"
+                    disabled={saving || !hasUnsavedChange}
+                    onClick={() => void handleSaveQrValue()}
+                    className="tactile-forest inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg cursor-pointer disabled:opacity-40"
+                  >
+                    <Save className="w-3.5 h-3.5" />
+                    {saving ? 'Saving...' : 'Save QR Value'}
+                  </button>
+                  {isCustomOldQr && (
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={() => void handleResetToPassId()}
+                      className="tactile-key inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-zinc-800 rounded-lg cursor-pointer disabled:opacity-50"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      Reset to Pass ID
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
-          )}
 
-          {statusMsg && <p className="text-xs font-medium text-emerald-700">{statusMsg}</p>}
-          {errorMsg && <p className="text-xs font-medium text-red-700">{errorMsg}</p>}
+            {variant === 'plain' && (
+              <div className="pt-4 border-t border-zinc-200">
+                <label className="inline-flex items-center gap-2 text-xs font-medium text-zinc-700 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={includeLabel}
+                    onChange={(e) => setIncludeLabel(e.target.checked)}
+                    className="accent-[#2E4A3F] rounded cursor-pointer"
+                  />
+                  Show attendee name &amp; Pass ID under QR
+                </label>
+              </div>
+            )}
+
+            {statusMsg && <p className="text-xs font-medium text-emerald-700">{statusMsg}</p>}
+            {errorMsg && <p className="text-xs font-medium text-red-700">{errorMsg}</p>}
+          </div>
         </section>
 
-        <section className="lg:col-span-5 bg-white border border-zinc-200 rounded-lg p-6 flex flex-col items-center space-y-4">
-          <div className="w-full flex items-center justify-between">
+        <section className="lg:col-span-5 paper-card rounded-xl overflow-hidden flex flex-col">
+          <div className="w-full px-5 py-3.5 border-b border-zinc-200 bg-[#FAF6EF] flex items-center justify-between">
             <h2 className="text-sm font-semibold text-zinc-900">
               {variant === 'template' ? 'Email & Pass Preview' : 'Plain QR Preview'}
             </h2>
-            <span className="text-xs text-zinc-500 font-mono">PNG</span>
+            <span className="text-[11px] text-zinc-500 font-mono">Click to flip</span>
           </div>
 
-          <div
-            className="qr-flip-scene w-full max-w-[290px] cursor-pointer"
-            onClick={() => setVariant((v) => (v === 'template' ? 'plain' : 'template'))}
-          >
+          <div className="p-6 bg-[#1F1C18] flex flex-col items-center justify-center">
             <div
-              className="qr-flip-card"
-              data-flipped={variant === 'plain' ? 'true' : 'false'}
+              className="qr-flip-scene w-full max-w-[290px] cursor-pointer"
+              onClick={() => setVariant((v) => (v === 'template' ? 'plain' : 'template'))}
+              title="Click to flip between Pass Template and Plain QR"
             >
-              <div className="qr-flip-face bg-white border border-zinc-200 rounded-md p-2 flex items-center justify-center">
-                {previewUrl ? (
-                  <img
-                    src={previewUrl}
-                    alt={`QR pass preview for ${activeReg.name}`}
-                    referrerPolicy="no-referrer"
-                    className="w-full h-auto rounded"
-                  />
-                ) : (
-                  <div className="py-24 text-xs text-zinc-400">Generating QR pass...</div>
-                )}
-              </div>
-              <div className="qr-flip-face qr-flip-face-back bg-white border border-zinc-200 rounded-md p-2 flex items-center justify-center">
-                {previewUrl ? (
-                  <img
-                    src={previewUrl}
-                    alt={`Plain QR preview for ${activeReg.name}`}
-                    referrerPolicy="no-referrer"
-                    className="w-full h-auto rounded"
-                  />
-                ) : (
-                  <div className="py-24 text-xs text-zinc-400">Generating QR pass...</div>
-                )}
+              <div
+                className="qr-flip-card"
+                data-flipped={variant === 'plain' ? 'true' : 'false'}
+              >
+                <div className="qr-flip-face bg-[#FAF6EF] border border-[#D8CEBB] rounded-xl p-2 flex items-center justify-center shadow-lg">
+                  {templatePreviewUrl ? (
+                    <img
+                      src={templatePreviewUrl}
+                      alt={`QR pass preview for ${activeReg.name}`}
+                      referrerPolicy="no-referrer"
+                      className="w-full h-auto rounded-lg"
+                    />
+                  ) : (
+                    <div className="py-24 text-xs text-zinc-500">Generating QR pass...</div>
+                  )}
+                </div>
+                <div className="qr-flip-face qr-flip-face-back bg-[#FAF6EF] border border-[#D8CEBB] rounded-xl p-2 flex items-center justify-center shadow-lg">
+                  {plainPreviewUrl ? (
+                    <img
+                      src={plainPreviewUrl}
+                      alt={`Plain QR preview for ${activeReg.name}`}
+                      referrerPolicy="no-referrer"
+                      className="w-full h-auto rounded-lg"
+                    />
+                  ) : (
+                    <div className="py-24 text-xs text-zinc-500">Generating QR code...</div>
+                  )}
+                </div>
               </div>
             </div>
           </div>
