@@ -1,4 +1,22 @@
 import { useEffect, useRef, useState } from 'react';
+import {
+  Award,
+  BarChart3,
+  Briefcase,
+  Compass,
+  Globe,
+  Handshake,
+  Layers,
+  Lightbulb,
+  Mic,
+  Network,
+  Presentation,
+  Rocket,
+  Target,
+  TrendingUp,
+  Trophy,
+  Users,
+} from 'lucide-react';
 
 interface InteractiveCanvasBgProps {
   eventName?: string;
@@ -10,9 +28,32 @@ interface Ripple {
   y: number;
 }
 
-export function InteractiveCanvasBg(_props: InteractiveCanvasBgProps) {
-  const glowRef = useRef<HTMLDivElement | null>(null);
-  const gridRef = useRef<HTMLDivElement | null>(null);
+const TEXTURE_URL = '/assets/aistudio/bg-texture.jpg.jpg';
+const LOGO_URL = '/assets/aistudio/esummit-logo.jpeg.jpeg';
+
+const SUMMIT_ELEMENTS = [
+  { Icon: Lightbulb, top: '9%', left: '6%', size: 38, rotate: -10 },
+  { Icon: Target, top: '7%', left: '28%', size: 34, rotate: 0 },
+  { Icon: Presentation, top: '8%', left: '62%', size: 38, rotate: -5 },
+  { Icon: TrendingUp, top: '12%', left: '86%', size: 42, rotate: 6 },
+  { Icon: Users, top: '26%', left: '16%', size: 36, rotate: 4 },
+  { Icon: Compass, top: '29%', left: '92%', size: 38, rotate: -8 },
+  { Icon: Rocket, top: '43%', left: '4%', size: 40, rotate: 12 },
+  { Icon: Handshake, top: '48%', left: '78%', size: 40, rotate: -4 },
+  { Icon: Briefcase, top: '61%', left: '92%', size: 36, rotate: -6 },
+  { Icon: Mic, top: '68%', left: '7%', size: 38, rotate: -6 },
+  { Icon: Globe, top: '66%', left: '24%', size: 34, rotate: 5 },
+  { Icon: BarChart3, top: '77%', left: '86%', size: 42, rotate: 5 },
+  { Icon: Trophy, top: '82%', left: '52%', size: 36, rotate: -3 },
+  { Icon: Award, top: '88%', left: '16%', size: 38, rotate: -7 },
+  { Icon: Layers, top: '89%', left: '36%', size: 34, rotate: 6 },
+  { Icon: Network, top: '87%', left: '72%', size: 38, rotate: 8 },
+];
+
+export function InteractiveCanvasBg({ eventName = 'E-Summit 2027' }: InteractiveCanvasBgProps) {
+  const baseLayerRef = useRef<HTMLDivElement | null>(null);
+  const watermarkRef = useRef<HTMLDivElement | null>(null);
+  const emblemsRef = useRef<HTMLDivElement | null>(null);
   const [ripples, setRipples] = useState<Ripple[]>([]);
 
   useEffect(() => {
@@ -31,14 +72,17 @@ export function InteractiveCanvasBg(_props: InteractiveCanvasBgProps) {
     const tick = () => {
       const dx = state.tx - state.x;
       const dy = state.ty - state.y;
-      state.x += dx * 0.1;
-      state.y += dy * 0.1;
+      state.x += dx * 0.12;
+      state.y += dy * 0.12;
 
-      if (glowRef.current) {
-        glowRef.current.style.transform = `translate3d(${(state.x * 24).toFixed(1)}px, ${(state.y * 18).toFixed(1)}px, 0)`;
+      if (baseLayerRef.current) {
+        baseLayerRef.current.style.transform = `translate3d(${(-state.x * 12).toFixed(1)}px, ${(-state.y * 12).toFixed(1)}px, 0)`;
       }
-      if (gridRef.current) {
-        gridRef.current.style.transform = `translate3d(${(-state.x * 8).toFixed(1)}px, ${(-state.y * 8).toFixed(1)}px, 0)`;
+      if (watermarkRef.current) {
+        watermarkRef.current.style.transform = `translate3d(${(-state.x * 18).toFixed(1)}px, ${(-state.y * 18).toFixed(1)}px, 0)`;
+      }
+      if (emblemsRef.current) {
+        emblemsRef.current.style.transform = `translate3d(${(-state.x * 24).toFixed(1)}px, ${(-state.y * 24).toFixed(1)}px, 0)`;
       }
 
       if (Math.abs(dx) > 0.002 || Math.abs(dy) > 0.002) {
@@ -69,7 +113,7 @@ export function InteractiveCanvasBg(_props: InteractiveCanvasBgProps) {
 
     const handleDown = (e: PointerEvent) => {
       const id = Date.now() + Math.random();
-      setRipples((prev) => [...prev.slice(-1), { id, x: e.clientX, y: e.clientY }]);
+      setRipples((prev) => [...prev.slice(-2), { id, x: e.clientX, y: e.clientY }]);
       window.setTimeout(() => {
         setRipples((prev) => prev.filter((r) => r.id !== id));
       }, 640);
@@ -92,47 +136,68 @@ export function InteractiveCanvasBg(_props: InteractiveCanvasBgProps) {
       aria-hidden="true"
       className="fixed inset-0 z-0 pointer-events-none select-none overflow-hidden bg-[#F2EDE3]"
     >
-      {/* Subtle architectural dot-grid surface matching the warm-paper cards */}
       <div
-        ref={gridRef}
-        className="absolute -inset-6 will-change-transform"
+        ref={baseLayerRef}
+        className="absolute -inset-8 will-change-transform"
         style={{
-          backgroundImage:
-            'radial-gradient(rgba(40, 36, 30, 0.11) 1px, transparent 1px)',
-          backgroundSize: '24px 24px',
-          opacity: 0.72,
+          backgroundImage: `url("${TEXTURE_URL}")`,
+          backgroundRepeat: 'repeat',
+          backgroundSize: '360px auto',
+          opacity: 0.34,
+          mixBlendMode: 'multiply',
         }}
       />
 
-      {/* Soft ambient forest & warm-stone lighting so elevated paper cards pop gently */}
-      <div
-        ref={glowRef}
-        className="absolute -inset-12 will-change-transform"
-        style={{
-          background:
-            'radial-gradient(circle at 14% 12%, rgba(46, 74, 63, 0.085) 0%, transparent 46%), radial-gradient(circle at 86% 84%, rgba(40, 36, 30, 0.07) 0%, transparent 50%), radial-gradient(circle at 52% 48%, rgba(250, 246, 239, 0.45) 0%, transparent 62%)',
-        }}
-      />
+      <div ref={emblemsRef} className="absolute -inset-6 will-change-transform">
+        {SUMMIT_ELEMENTS.map(({ Icon, top, left, size, rotate }, idx) => (
+          <div
+            key={idx}
+            className="absolute"
+            style={{
+              top,
+              left,
+              transform: `rotate(${rotate}deg)`,
+              color: 'rgba(46, 74, 63, 0.21)',
+            }}
+          >
+            <Icon style={{ width: size, height: size }} strokeWidth={1.35} />
+          </div>
+        ))}
+      </div>
 
-      {/* Gentle edge vignette to ground the workspace */}
+      <div
+        ref={watermarkRef}
+        className="absolute -inset-8 flex items-center justify-center will-change-transform px-6"
+      >
+        <img
+          src={LOGO_URL}
+          alt={eventName}
+          referrerPolicy="no-referrer"
+          className="w-[min(80vw,860px)] h-auto object-contain"
+          style={{
+            mixBlendMode: 'multiply',
+            opacity: 0.145,
+          }}
+        />
+      </div>
+
       <div
         className="absolute inset-0"
         style={{
           background:
-            'radial-gradient(ellipse at center, transparent 48%, rgba(216, 206, 187, 0.34) 100%)',
+            'radial-gradient(ellipse at center, rgba(242,237,227,0.04) 0%, rgba(232,224,209,0.3) 100%)',
         }}
       />
 
-      {/* Subtle click ripple tinted with deep forest green */}
       {ripples.map((r) => (
         <span
           key={r.id}
-          className="absolute rounded-full border border-[#2E4A3F]/20 animate-ecg-ripple"
+          className="absolute rounded-full border border-[#2E4A3F]/28 animate-ecg-ripple"
           style={{
             left: r.x,
             top: r.y,
-            width: 14,
-            height: 14,
+            width: 16,
+            height: 16,
           }}
         />
       ))}

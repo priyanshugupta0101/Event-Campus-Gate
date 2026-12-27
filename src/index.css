@@ -174,7 +174,7 @@
 }
 
 .paper-card {
-  background-color: rgba(250, 246, 239, 0.96);
+  background-color: rgba(250, 246, 239, 0.9);
   border: 1px solid var(--paper-border);
   box-shadow: var(--shadow-paper);
 }
